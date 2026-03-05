@@ -1,0 +1,4554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DEUK BI — Marche Compétitive Sénégalaise</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00FF7F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DEUK BI">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<!-- SEO / Open Graph -->
+<meta name="description" content="Application sénégalaise de marche compétitive gamifiée. Conquiers le territoire du Sénégal !">
+<meta property="og:title" content="DEUK BI — Marche Compétitive">
+<meta property="og:description" content="Marche, conquiers, domine. L'app fitness sénégalaise.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root {
+    --green: #00FF7F;
+    --gold: #FFD700;
+    --orange: #FF6B00;
+    --red: #FF2D55;
+    --dark: #0A0A0F;
+    --dark2: #12121A;
+    --dark3: #1A1A28;
+    --card: #16161F;
+    --border: rgba(0,255,127,0.15);
+    --text: #E8E8F0;
+    --muted: #6B6B8A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,127,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,127,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--green), #00BFFF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-tab.active { color: var(--green); background: rgba(0,255,127,0.1); }
+
+  .nav-premium {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .premium-badge {
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    color: #000;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* PAGES */
+  .page { display: none; padding-top: 64px; min-height: 100vh; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* ========= DASHBOARD ========= */
+  .hero {
+    padding: 40px 24px 0;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .hero-greeting {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .hero-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+
+  .hero-name span { color: var(--green); }
+
+  .level-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 24px;
+    text-align: center;
+    min-width: 140px;
+  }
+
+  .level-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  .level-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.2;
+  }
+
+  .level-name { font-size: 12px; color: var(--orange); font-weight: 600; margin-top: 2px; }
+
+  /* XP BAR */
+  .xp-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+
+  .xp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .xp-title { font-size: 13px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .xp-val { font-family: 'Orbitron', sans-serif; font-size: 14px; color: var(--green); }
+
+  .xp-bar-bg {
+    background: rgba(255,255,255,0.06);
+    border-radius: 99px;
+    height: 10px;
+    overflow: hidden;
+  }
+
+  .xp-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--green), #00BFFF);
+    width: 62%;
+    position: relative;
+    transition: width 1s ease;
+  }
+
+  .xp-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: white;
+    border-radius: 99px;
+    box-shadow: 0 0 10px white;
+  }
+
+  .xp-next { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .stat-card:hover { transform: translateY(-2px); border-color: rgba(0,255,127,0.3); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .stat-card.gold::before { background: linear-gradient(90deg, var(--gold), transparent); }
+  .stat-card.orange::before { background: linear-gradient(90deg, var(--orange), transparent); }
+  .stat-card.blue::before { background: linear-gradient(90deg, #00BFFF, transparent); }
+
+  .stat-icon { font-size: 22px; margin-bottom: 10px; }
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.gold .stat-value { color: var(--gold); }
+  .stat-card.orange .stat-value { color: var(--orange); }
+  .stat-card.blue .stat-value { color: #00BFFF; }
+
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* CHALLENGE BANNER */
+  .challenge-banner {
+    background: linear-gradient(135deg, rgba(255,107,0,0.15), rgba(255,45,85,0.1));
+    border: 1px solid rgba(255,107,0,0.3);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .challenge-banner::before {
+    content: '🏃‍♂️';
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 60px;
+    opacity: 0.15;
+  }
+
+  .challenge-tag {
+    display: inline-block;
+    background: var(--orange);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+
+  .challenge-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .challenge-desc { font-size: 13px; color: rgba(232,232,240,0.7); margin-bottom: 16px; }
+
+  .challenge-progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .challenge-progress-label { font-size: 12px; color: var(--muted); }
+  .challenge-progress-val { font-family: 'Orbitron', sans-serif; font-size: 13px; color: var(--orange); }
+
+  .challenge-bar-bg { background: rgba(255,255,255,0.06); border-radius: 99px; height: 8px; }
+  .challenge-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--orange), var(--red)); width: 34%; transition: width 1s; }
+
+  .challenge-reward {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* DAILY MISSIONS */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+    color: var(--muted);
+  }
+
+  .section-title span { color: var(--green); }
+
+  .missions-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+  .mission-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .mission-item.done { opacity: 0.5; }
+  .mission-item.done .mission-check { background: var(--green); border-color: var(--green); }
+  .mission-item.done .mission-check::after { content: '✓'; color: #000; font-weight: 900; font-size: 14px; }
+
+  .mission-check {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .mission-info { flex: 1; }
+  .mission-name { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .mission-desc { font-size: 12px; color: var(--muted); }
+
+  .mission-xp {
+    background: rgba(0,255,127,0.1);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  /* TRACKER */
+  .tracker-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .tracker-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,255,127,0.1);
+    border: 1px solid rgba(0,255,127,0.2);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    color: var(--green);
+    margin-bottom: 24px;
+  }
+
+  .tracker-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .tracker-big {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 64px;
+    font-weight: 900;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .tracker-unit { font-size: 18px; color: var(--muted); margin-bottom: 24px; }
+
+  .tracker-stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .tracker-stat { text-align: center; }
+  .tracker-stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .tracker-stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  .tracker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--green);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 16px 48px;
+    border-radius: 99px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 30px rgba(0,255,127,0.3);
+  }
+
+  .tracker-btn:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 50px rgba(0,255,127,0.5);
+  }
+
+  .tracker-btn.running {
+    background: var(--red);
+    box-shadow: 0 0 30px rgba(255,45,85,0.3);
+  }
+
+  /* ========= BADGES PAGE ========= */
+  .page-header {
+    padding: 40px 24px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .page-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 4px;
+  }
+
+  .page-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  .badges-content { padding: 0 24px 40px; max-width: 1100px; margin: 0 auto; }
+
+  .levels-track {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .level-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    min-width: 180px;
+    text-align: center;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .level-card.current {
+    border-color: var(--gold);
+    box-shadow: 0 0 20px rgba(255,215,0,0.15);
+  }
+
+  .level-card.current::before {
+    content: 'ACTUEL';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gold);
+    color: #000;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+
+  .level-card.locked { opacity: 0.4; }
+
+  .level-card-icon { font-size: 36px; margin-bottom: 8px; }
+  .level-card-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .level-card-name { font-weight: 700; font-size: 15px; margin: 4px 0; }
+  .level-card-range { font-size: 12px; color: var(--muted); }
+
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+  }
+
+  .badge-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .badge-card:hover { transform: translateY(-4px); }
+
+  .badge-card.earned {
+    border-color: rgba(255,215,0,0.3);
+    background: linear-gradient(135deg, var(--card), rgba(255,215,0,0.05));
+  }
+
+  .badge-card.rare { border-color: rgba(147,112,219,0.4); }
+  .badge-card.locked { opacity: 0.35; filter: grayscale(1); }
+
+  .badge-rarity {
+    position: absolute;
+    top: 10px; right: 10px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 99px;
+  }
+
+  .badge-card.earned .badge-rarity { background: rgba(255,215,0,0.2); color: var(--gold); }
+  .badge-card.rare .badge-rarity { background: rgba(147,112,219,0.2); color: #9370DB; }
+  .badge-card.locked .badge-rarity { background: rgba(255,255,255,0.05); color: var(--muted); }
+
+  .badge-emoji { font-size: 44px; margin-bottom: 10px; }
+  .badge-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .badge-req { font-size: 11px; color: var(--muted); }
+
+  /* ========= CLASSEMENT ========= */
+  .leaderboard-content { padding: 0 24px 40px; max-width: 1100px; margin: 0 auto; }
+
+  .leaderboard-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .lb-tab {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .lb-tab.active { border-color: var(--green); color: var(--green); background: rgba(0,255,127,0.08); }
+
+  .top3 {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding: 24px 0;
+  }
+
+  .podium-item {
+    text-align: center;
+    position: relative;
+  }
+
+  .podium-item.first { order: 2; }
+  .podium-item.second { order: 1; }
+  .podium-item.third { order: 3; }
+
+  .podium-avatar {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 8px;
+    position: relative;
+  }
+
+  .podium-item.first .podium-avatar {
+    width: 80px; height: 80px;
+    font-size: 36px;
+    border: 3px solid var(--gold);
+    box-shadow: 0 0 20px rgba(255,215,0,0.3);
+  }
+
+  .podium-item.second .podium-avatar { border: 2px solid #C0C0C0; }
+  .podium-item.third .podium-avatar { border: 2px solid #CD7F32; }
+
+  .podium-crown {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+  }
+
+  .podium-name { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .podium-km { font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--muted); }
+
+  .podium-block {
+    border-radius: 12px 12px 0 0;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+  }
+
+  .podium-item.first .podium-block { background: linear-gradient(180deg, rgba(255,215,0,0.2), rgba(255,215,0,0.05)); color: var(--gold); height: 80px; width: 100px; }
+  .podium-item.second .podium-block { background: linear-gradient(180deg, rgba(192,192,192,0.15), transparent); color: #C0C0C0; height: 60px; width: 90px; }
+  .podium-item.third .podium-block { background: linear-gradient(180deg, rgba(205,127,50,0.15), transparent); color: #CD7F32; height: 40px; width: 90px; }
+
+  .lb-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .lb-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.2s;
+  }
+
+  .lb-row:hover { border-color: rgba(0,255,127,0.2); }
+  .lb-row.me { border-color: var(--green); background: rgba(0,255,127,0.05); }
+
+  .lb-rank {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    width: 32px;
+    color: var(--muted);
+  }
+
+  .lb-avatar { font-size: 28px; }
+
+  .lb-info { flex: 1; }
+  .lb-name { font-weight: 600; font-size: 14px; }
+  .lb-detail { font-size: 12px; color: var(--muted); }
+
+  .lb-km {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .lb-trend { font-size: 16px; }
+
+  /* ========= LOGO ========= */
+  .logo-svg { display:inline-block; vertical-align:middle; }
+
+  /* ========= MAP RUNNING HUD ========= */
+  .map-run-hud {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 600;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(0,255,127,0.4);
+    border-radius: 20px;
+    padding: 14px 20px;
+    display: none;
+    gap: 16px;
+    align-items: center;
+    box-shadow: 0 0 40px rgba(0,255,127,0.15);
+    white-space: nowrap;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 32px);
+  }
+
+  .map-run-hud.active { display: flex; }
+
+  .hud-stat { text-align: center; }
+  .hud-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1;
+  }
+  .hud-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+  .hud-divider { width: 1px; height: 28px; background: var(--border); }
+
+  .hud-stop-btn {
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 16px rgba(255,45,85,0.35);
+  }
+
+  .hud-stop-btn:hover { transform: scale(1.05); }
+
+  .map-live-badge {
+    position: absolute;
+    top: 80px; left: 12px;
+    z-index: 600;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(10,10,15,0.92);
+    border: 1px solid rgba(255,45,85,0.4);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 11px;
+    color: var(--red);
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .map-live-badge.active { display: flex; }
+  .live-dot { width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1s infinite; }
+
+  /* ========= PREMIUM PAGE ========= */
+  .premium-content { padding: 0 24px 40px; max-width: 900px; margin: 0 auto; }
+
+  .premium-hero {
+    text-align: center;
+    padding: 40px 24px;
+    background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(255,107,0,0.05));
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 24px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .premium-hero::before {
+    content: '👑';
+    position: absolute;
+    font-size: 200px;
+    opacity: 0.04;
+    right: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .premium-hero-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    color: #000;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 4px 16px;
+    border-radius: 99px;
+    margin-bottom: 16px;
+  }
+
+  .premium-hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+
+  .premium-hero-sub { color: var(--muted); font-size: 15px; max-width: 500px; margin: 0 auto 24px; }
+
+  .price-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .price-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.2s;
+  }
+
+  .price-card:hover { transform: translateY(-4px); }
+
+  .price-card.popular {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, var(--card), rgba(255,215,0,0.05));
+  }
+
+  .price-card.popular::before {
+    content: '⭐ POPULAIRE';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    color: #000;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    padding: 3px 14px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  .price-tier { font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .price-amount {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .price-period { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+  .price-features { list-style: none; text-align: left; margin-bottom: 24px; }
+  .price-features li { padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; }
+  .price-features li:last-child { border-bottom: none; }
+  .price-features .feat-icon { color: var(--green); }
+
+  .price-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .price-btn.outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .price-btn.filled {
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    color: #000;
+    box-shadow: 0 4px 20px rgba(255,215,0,0.25);
+  }
+
+  .price-btn:hover { transform: scale(1.02); }
+
+  /* ANTI-CHEAT section */
+  .anticheat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .ac-card {
+    background: var(--card);
+    border: 1px solid rgba(255,45,85,0.15);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .ac-icon { font-size: 24px; flex-shrink: 0; }
+  .ac-text .ac-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .ac-text .ac-desc { font-size: 12px; color: var(--muted); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .nav-tabs { display: none; }
+    .hero-name { font-size: 36px; }
+    .tracker-big { font-size: 48px; }
+    .top3 { gap: 8px; }
+  }
+
+  /* MOBILE NAV */
+  .mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(10,10,15,0.98);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 8px 0 16px;
+    z-index: 100;
+  }
+
+  @media (max-width: 600px) { .mobile-nav { display: flex; } }
+
+  .mobile-nav-items { display: flex; justify-content: space-around; width: 100%; }
+
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .mobile-nav-item.active { color: var(--green); }
+  .mobile-nav-item span:first-child { font-size: 22px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid var(--green);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 14px;
+    color: var(--green);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ========= AUTH SCREEN ========= */
+  #auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+  }
+
+  #auth-screen.hidden { display: none; }
+
+  .auth-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,127,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,127,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .auth-bg-glow {
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,255,127,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .auth-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 60px rgba(0,255,127,0.04);
+    animation: authIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes authIn {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .auth-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--green), #00BFFF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .auth-tagline {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 32px;
+  }
+
+  /* Steps */
+  .auth-step { display: none !important; }
+  .auth-step.active { display: block !important; }
+
+  .auth-step-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .auth-step-sub {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  /* Avatar selector */
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .avatar-opt {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .avatar-opt:hover { border-color: rgba(0,255,127,0.4); background: rgba(0,255,127,0.06); transform: scale(1.05); }
+  .avatar-opt.selected { border-color: var(--green); background: rgba(0,255,127,0.12); box-shadow: 0 0 12px rgba(0,255,127,0.2); }
+
+  /* Color selector */
+  .color-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .color-opt {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .color-opt:hover { transform: scale(1.15); }
+  .color-opt.selected { border-color: white; box-shadow: 0 0 0 2px var(--dark), 0 0 0 4px white; }
+
+  /* Input */
+  .auth-input-group { margin-bottom: 20px; }
+
+  .auth-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .auth-input {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .auth-input:focus { border-color: var(--green); background: rgba(0,255,127,0.04); }
+  .auth-input::placeholder { color: var(--muted); }
+
+  /* Region select */
+  .auth-select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B6B8A' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .auth-select:focus { border-color: var(--green); }
+  .auth-select option { background: #16161F; color: var(--text); }
+
+  /* ID display */
+  .auth-id-box {
+    background: rgba(0,255,127,0.06);
+    border: 1px solid rgba(0,255,127,0.25);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .auth-id-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+
+  .auth-id-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+  }
+
+  .auth-id-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,255,127,0.1);
+    border: 1px solid rgba(0,255,127,0.2);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .auth-id-copy:hover { background: rgba(0,255,127,0.18); }
+
+  .auth-id-warning {
+    font-size: 12px;
+    color: var(--orange);
+    text-align: center;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  /* Profile preview */
+  .auth-preview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+
+  .auth-preview-avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border: 3px solid;
+    flex-shrink: 0;
+  }
+
+  .auth-preview-info .preview-name { font-weight: 700; font-size: 16px; margin-bottom: 3px; }
+  .auth-preview-info .preview-region { font-size: 12px; color: var(--muted); }
+  .auth-preview-info .preview-id { font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--green); margin-top: 4px; }
+
+  /* Login tab (existing user) */
+  .auth-tabs {
+    display: flex;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 28px;
+    gap: 4px;
+  }
+
+  .auth-tab-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .auth-tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+  /* Buttons */
+  .auth-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+
+  .auth-btn-primary {
+    background: linear-gradient(135deg, var(--green), #00D4FF);
+    color: #000;
+    box-shadow: 0 4px 24px rgba(0,255,127,0.3);
+  }
+
+  .auth-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(0,255,127,0.4); }
+  .auth-btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .auth-btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .auth-btn-ghost:hover { color: var(--text); }
+
+  /* Step indicators */
+  .auth-steps-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+
+  .step-dot.active { background: var(--green); width: 24px; border-radius: 4px; }
+  .step-dot.done { background: rgba(0,255,127,0.4); }
+
+  /* Error */
+  .auth-error {
+    background: rgba(255,45,85,0.1);
+    border: 1px solid rgba(255,45,85,0.3);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--red);
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .auth-error.show { display: block; }
+  #page-carte { padding-top: 64px; display: none; flex-direction: column; height: 100vh; }
+  #page-carte.active { display: flex; }
+
+  #map {
+    flex: 1;
+    width: 100%;
+    background: #0d1117;
+  }
+
+  /* Satellite tiles — no filter needed */
+  /* .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) saturate(0.7); } */
+
+  .map-overlay {
+    position: absolute;
+    z-index: 500;
+    pointer-events: none;
+  }
+
+  .map-stats-bar {
+    position: absolute;
+    bottom: 70px;
+    left: 0; right: 0;
+    z-index: 500;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 600px) { .map-stats-bar { bottom: 90px; } }
+
+  .map-stats-inner {
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 24px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    pointer-events: all;
+  }
+
+  .map-stat { text-align: center; }
+  .map-stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .map-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .map-stat-divider { width: 1px; height: 32px; background: var(--border); }
+
+  .map-legend {
+    position: absolute;
+    top: 80px;
+    right: 12px;
+    z-index: 500;
+    background: rgba(10,10,15,0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    min-width: 160px;
+  }
+
+  .map-legend-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .map-gps-btn {
+    position: absolute;
+    top: 80px;
+    left: 12px;
+    z-index: 500;
+    background: rgba(10,10,15,0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    color: var(--green);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    backdrop-filter: blur(12px);
+  }
+
+  .map-gps-btn:hover { border-color: var(--green); background: rgba(0,255,127,0.08); }
+
+  .map-gps-pulse {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="auth-screen">
+  <div class="auth-bg"></div>
+  <div class="auth-bg-glow"></div>
+
+  <div class="auth-card">
+    <div style="text-align:center;margin-bottom:4px;">
+      <svg width="64" height="64" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:8px;">
+        <defs>
+          <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00FF7F"/>
+            <stop offset="100%" stop-color="#00BFFF"/>
+          </linearGradient>
+        </defs>
+        <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="url(#lg2)" opacity="0.15"/>
+        <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="none" stroke="url(#lg2)" stroke-width="1.5"/>
+        <circle cx="20" cy="9" r="2.5" fill="#00FF7F"/>
+        <line x1="20" y1="11.5" x2="17" y2="20" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="20" x2="13" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="20" x2="22" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+        <line x1="20" y1="14" x2="15" y2="18" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="20" y1="14" x2="25" y2="17" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="6" y1="16" x2="11" y2="16" stroke="#00FF7F" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+        <line x1="5" y1="19" x2="9" y2="19" stroke="#00FF7F" stroke-width="1" stroke-linecap="round" opacity="0.35"/>
+      </svg>
+    </div>
+    <div class="auth-logo">DEUK BI</div>
+    <div class="auth-tagline">🇸🇳 MARCHE COMPÉTITIVE SÉNÉGALAISE</div>
+
+    <!-- STEP 1: Nom -->
+    <div class="auth-step active" id="step-1">
+      <div class="auth-step-title">Ton nom de coureur</div>
+      <div class="auth-step-sub">Ce nom sera visible sur la carte et dans le classement</div>
+      <div class="auth-input-group">
+        <label class="auth-label">Prénom ou Pseudo</label>
+        <input class="auth-input" id="input-name" type="text" placeholder="Ex: Ibrahima, FatouRun..." maxlength="20" oninput="validateStep1()">
+      </div>
+      <div class="auth-input-group">
+        <label class="auth-label">Région du Sénégal</label>
+        <select class="auth-select" id="input-region" onchange="validateStep1()">
+          <option value="">Choisir ta région...</option>
+          <option value="Dakar">Dakar</option>
+          <option value="Thiès">Thiès</option>
+          <option value="Diourbel">Diourbel</option>
+          <option value="Saint-Louis">Saint-Louis</option>
+          <option value="Ziguinchor">Ziguinchor</option>
+          <option value="Louga">Louga</option>
+          <option value="Fatick">Fatick</option>
+          <option value="Kaolack">Kaolack</option>
+          <option value="Kolda">Kolda</option>
+          <option value="Tambacounda">Tambacounda</option>
+          <option value="Matam">Matam</option>
+          <option value="Kaffrine">Kaffrine</option>
+          <option value="Kédougou">Kédougou</option>
+          <option value="Sédhiou">Sédhiou</option>
+        </select>
+      </div>
+      <button class="auth-btn auth-btn-primary" id="btn-step1" onclick="goStep(2)">Continuer →</button>
+    </div>
+
+    <!-- STEP 2: Avatar -->
+    <div class="auth-step" id="step-2">
+      <div class="auth-step-title">Ton avatar</div>
+      <div class="auth-step-sub">Choisis l'emoji qui te représente sur la carte</div>
+      <div class="avatar-grid">
+        <div class="avatar-opt" onclick="selectAvatar(this,'🦁')">🦁</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🐆')">🐆</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🦅')">🦅</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🐘')">🐘</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🦊')">🦊</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🐺')">🐺</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'⚡')">⚡</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🔥')">🔥</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🌟')">🌟</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🏃')">🏃</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'💪')">💪</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🥷')">🥷</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🦋')">🦋</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🐬')">🐬</div>
+        <div class="avatar-opt" onclick="selectAvatar(this,'🌊')">🌊</div>
+      </div>
+      <button class="auth-btn auth-btn-primary" id="btn-step2" onclick="goStep(3)" disabled>Continuer →</button>
+      <button class="auth-btn auth-btn-ghost" onclick="goStep(1)">← Retour</button>
+    </div>
+
+    <!-- STEP 3: Couleur -->
+    <div class="auth-step" id="step-3">
+      <div class="auth-step-title">Ta couleur</div>
+      <div class="auth-step-sub">Ta trace sur la carte du Sénégal aura cette couleur</div>
+      <div class="color-grid">
+        <div class="color-opt selected" style="background:#00FF7F" onclick="selectColor(this,'#00FF7F')"></div>
+        <div class="color-opt" style="background:#FFD700" onclick="selectColor(this,'#FFD700')"></div>
+        <div class="color-opt" style="background:#FF6B00" onclick="selectColor(this,'#FF6B00')"></div>
+        <div class="color-opt" style="background:#FF2D55" onclick="selectColor(this,'#FF2D55')"></div>
+        <div class="color-opt" style="background:#00BFFF" onclick="selectColor(this,'#00BFFF')"></div>
+        <div class="color-opt" style="background:#BF5FFF" onclick="selectColor(this,'#BF5FFF')"></div>
+        <div class="color-opt" style="background:#FF69B4" onclick="selectColor(this,'#FF69B4')"></div>
+        <div class="color-opt" style="background:#FF4500" onclick="selectColor(this,'#FF4500')"></div>
+        <div class="color-opt" style="background:#00CED1" onclick="selectColor(this,'#00CED1')"></div>
+        <div class="color-opt" style="background:#FFFFFF" onclick="selectColor(this,'#FFFFFF')"></div>
+      </div>
+      <button class="auth-btn auth-btn-primary" onclick="createProfile()">🚀 Rejoindre l'arène</button>
+      <button class="auth-btn auth-btn-ghost" onclick="goStep(2)">← Retour</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <svg width="36" height="36" viewBox="0 0 36 36" style="vertical-align:middle;margin-right:8px;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00FF7F"/>
+          <stop offset="100%" stop-color="#00BFFF"/>
+        </linearGradient>
+      </defs>
+      <!-- Hexagon background -->
+      <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="url(#lg1)" opacity="0.15"/>
+      <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="none" stroke="url(#lg1)" stroke-width="1.5"/>
+      <!-- Running figure -->
+      <circle cx="20" cy="9" r="2.5" fill="#00FF7F"/>
+      <line x1="20" y1="11.5" x2="17" y2="20" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+      <line x1="17" y1="20" x2="13" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+      <line x1="17" y1="20" x2="22" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+      <line x1="20" y1="14" x2="15" y2="18" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="20" y1="14" x2="25" y2="17" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Speed lines -->
+      <line x1="6" y1="16" x2="11" y2="16" stroke="#00FF7F" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+      <line x1="5" y1="19" x2="9" y2="19" stroke="#00FF7F" stroke-width="1" stroke-linecap="round" opacity="0.35"/>
+    </svg><span style="background:linear-gradient(135deg,#00FF7F,#00BFFF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">DEUK BI</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard', this)">🏃 Course</button>
+    <button class="nav-tab" onclick="showPage('carte', this)">🗺️ Carte</button>
+    <button class="nav-tab" onclick="showPage('badges', this)">🎖 Badges</button>
+    <button class="nav-tab" onclick="showPage('classement', this)">🏆 Classement</button>
+    <button class="nav-tab" onclick="showPage('admin', this)">⚙️ Admin</button>
+    <button class="nav-tab" onclick="showPage('premium', this)">👑 Premium</button>
+  </div>
+  <div class="nav-premium" id="nav-user-area">
+    <span class="premium-badge">GRATUIT</span>
+  </div>
+</nav>
+
+<!-- ===== PAGE: DASHBOARD ===== -->
+<div class="page active" id="page-dashboard">
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-greeting">Bienvenue, champion</div>
+        <div class="hero-name" id="heroName"><span>—</span></div>
+      </div>
+      <div class="level-badge">
+        <div class="level-label">Niveau</div>
+        <div class="level-num" id="heroLevel">1</div>
+        <div class="level-name" id="heroLevelName">🥾 Débutant</div>
+      </div>
+    </div>
+
+    <!-- XP BAR -->
+    <div class="xp-section">
+      <div class="xp-header">
+        <span class="xp-title" id="xpTitle">Progression Niveau 2</span>
+        <span class="xp-val" id="xpVal">0 / 50 km</span>
+      </div>
+      <div class="xp-bar-bg">
+        <div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div>
+      </div>
+      <div class="xp-next" id="xpNext">Il te reste <strong style="color:var(--text)">50 km</strong> pour atteindre le niveau <strong style="color:var(--gold)">Marcheur</strong> 🔥</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-icon">🏃</div>
+        <div class="stat-value" id="statKm">0.0</div>
+        <div class="stat-label">km total</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-icon">🎖</div>
+        <div class="stat-value" id="statBadges">0</div>
+        <div class="stat-label">Badges</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value" id="statStreak">0</div>
+        <div class="stat-label">Jours streak</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon">🥇</div>
+        <div class="stat-value" id="statRank">#—</div>
+        <div class="stat-label">Classement</div>
+      </div>
+    </div>
+
+    <!-- CHALLENGE BANNER -->
+    <div class="challenge-banner">
+      <div class="challenge-tag">🔥 CHALLENGE ACTIF</div>
+      <div class="challenge-title">DAKAR 100 KM – 30 JOURS</div>
+      <div class="challenge-desc">Complète 100 km en 30 jours pour recevoir le trophée officiel Deuk Bi + Badge exclusif à vie 🏆</div>
+      <div class="challenge-progress-row">
+        <span class="challenge-progress-label" id="challengeLabel">0 km / 100 km</span>
+        <span class="challenge-progress-val" id="challengePct">0%</span>
+      </div>
+      <div class="challenge-bar-bg">
+        <div class="challenge-bar-fill" id="challengeBarFill" style="width:0%"></div>
+      </div>
+      <div class="challenge-reward">
+        🏆 Récompense : Trophée officiel + Badge "Légende Dakar" + Mise en avant Instagram
+      </div>
+    </div>
+
+    <!-- TRACKER -->
+    <div class="tracker-section">
+      <div class="tracker-status">
+        <div class="tracker-dot" id="gpsDot"></div>
+        <span id="gpsStatus">GPS Prêt</span>
+      </div>
+      <div class="tracker-big" id="kmDisplay">0.00</div>
+      <div class="tracker-unit">kilomètres</div>
+      <div class="tracker-stats-row">
+        <div class="tracker-stat">
+          <div class="tracker-stat-val" id="timeDisplay">00:00</div>
+          <div class="tracker-stat-label">Durée</div>
+        </div>
+        <div class="tracker-stat">
+          <div class="tracker-stat-val" id="paceDisplay">--'--"</div>
+          <div class="tracker-stat-label">Allure</div>
+        </div>
+        <div class="tracker-stat">
+          <div class="tracker-stat-val" id="calDisplay">0</div>
+          <div class="tracker-stat-label">Calories</div>
+        </div>
+      </div>
+      <button class="tracker-btn" id="startBtn" onclick="toggleRun()">
+        <span>▶</span> DÉMARRER
+      </button>
+
+      <!-- AUDIO SETTINGS -->
+      <div style="margin-top:16px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-weight:700;font-size:14px;">🎙️ Coach Audio</div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <span style="font-size:12px;color:var(--muted);">Activer</span>
+            <div style="position:relative;width:40px;height:22px;" onclick="toggleAudio()">
+              <div id="audioToggleBg" style="width:40px;height:22px;border-radius:99px;background:var(--green);transition:background 0.2s;"></div>
+              <div id="audioToggleKnob" style="position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:white;transition:left 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></div>
+            </div>
+          </label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="audioOptions">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="opt-km" checked style="accent-color:var(--green);"> Km parcourus
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="opt-challenge" checked style="accent-color:var(--green);"> Km restants challenge
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="opt-rythme" checked style="accent-color:var(--green);"> Changement de rythme
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="opt-motivation" checked style="accent-color:var(--green);"> Messages motivation
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="opt-position" checked style="accent-color:var(--green);"> Annonce position
+          </label>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:12px;color:var(--muted);">Annonce toutes les</span>
+          <select id="audioInterval" style="background:var(--dark3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:4px 10px;font-size:12px;">
+            <option value="1">1 min</option>
+            <option value="2" selected>2 min</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+          </select>
+          <button onclick="testAudio()" style="background:rgba(0,255,127,0.1);border:1px solid rgba(0,255,127,0.2);color:var(--green);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">🔊 Test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTRE CONNECTÉE -->
+    <div style="margin-bottom:20px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:24px;">⌚</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;">Montre connectée</div>
+            <div style="font-size:12px;color:var(--muted);">Bluetooth • Fréquence cardiaque</div>
+          </div>
+        </div>
+        <button onclick="connectWatch()" style="background:rgba(0,255,127,0.1);border:1px solid rgba(0,255,127,0.25);color:var(--green);border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;">
+          Connecter
+        </button>
+      </div>
+      <div id="watchStatus" style="display:none;margin-top:12px;padding:10px 14px;background:rgba(0,255,127,0.06);border-radius:10px;display:flex;align-items:center;gap:12px;">
+        <span style="font-size:20px;">❤️</span>
+        <div>
+          <div id="watchHR" style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:700;color:var(--red);">-- bpm</div>
+          <div style="font-size:11px;color:var(--muted);">Fréquence cardiaque live</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSIONS -->
+    <div class="section-title"><span>MISSIONS</span> DU JOUR</div>
+    <div class="missions-list">
+      <div class="mission-item done">
+        <div class="mission-check"></div>
+        <div class="mission-info">
+          <div class="mission-name">Première foulée</div>
+          <div class="mission-desc">Effectue une session de marche aujourd'hui</div>
+        </div>
+        <div class="mission-xp">+50 XP</div>
+      </div>
+      <div class="mission-item">
+        <div class="mission-check"></div>
+        <div class="mission-info">
+          <div class="mission-name">5 km aujourd'hui</div>
+          <div class="mission-desc">Parcours 5 km dans une session</div>
+        </div>
+        <div class="mission-xp">+150 XP</div>
+      </div>
+      <div class="mission-item">
+        <div class="mission-check"></div>
+        <div class="mission-info">
+          <div class="mission-name">Top 10 hebdo</div>
+          <div class="mission-desc">Entre dans le top 10 du classement semaine</div>
+        </div>
+        <div class="mission-xp">+300 XP</div>
+      </div>
+      <div class="mission-item">
+        <div class="mission-check"></div>
+        <div class="mission-info">
+          <div class="mission-name">Marcheur du crépuscule</div>
+          <div class="mission-desc">Court entre 18h et 20h</div>
+        </div>
+        <div class="mission-xp">+100 XP</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== PAGE: CARTE ===== -->
+<div class="page" id="page-carte" style="position:relative;">
+  <div id="map"></div>
+
+  <!-- LIVE badge (top-left when running) -->
+  <div class="map-live-badge" id="mapLiveBadge">
+    <div class="live-dot"></div> EN COURSE
+  </div>
+
+  <!-- GPS Button -->
+  <button class="map-gps-btn" id="mapGpsBtn" onclick="centerOnMe()" style="top:80px;">
+    <div class="map-gps-pulse"></div>
+    Centrer sur moi
+  </button>
+
+  <!-- Running HUD (top-center when running) -->
+  <div class="map-run-hud" id="mapRunHud">
+    <div class="hud-stat">
+      <div class="hud-val" id="hudKm">0.00</div>
+      <div class="hud-label">km</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-stat">
+      <div class="hud-val" id="hudTime">00:00</div>
+      <div class="hud-label">durée</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-stat">
+      <div class="hud-val" id="hudPace">--'--</div>
+      <div class="hud-label">allure</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-stat" id="hudHRBox" style="display:none;">
+      <div class="hud-val" id="hudHR" style="color:#FF2D55;">--</div>
+      <div class="hud-label">❤️ bpm</div>
+    </div>
+    <button class="hud-stop-btn" onclick="toggleAudioDuringRun()" id="hudAudioBtn" style="background:rgba(0,255,127,0.15);color:var(--green);border:1px solid rgba(0,255,127,0.3);box-shadow:none;padding:10px 12px;font-size:18px;">🔊</button>
+    <button class="hud-stop-btn" onclick="stopRunFromMap()">⏹ STOP</button>
+  </div>
+
+  <!-- Legend -->
+  <div class="map-legend">
+    <div class="map-legend-title">Légende</div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:rgba(0,255,127,0.8);box-shadow:0 0 6px #00FF7F;"></div>
+      <span>Toi (Ibrahima)</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#FFD700;"></div>
+      <span>Fatou Ndiaye #1</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#00BFFF;"></div>
+      <span>Moussa Sy #2</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#FF6B00;"></div>
+      <span>Aliou Fall #3</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.2);"></div>
+      <span>Autres joueurs</span>
+    </div>
+    <hr style="border-color:rgba(255,255,255,0.06); margin:10px 0;">
+    <div class="legend-item" style="font-size:11px; color:var(--muted);">
+      🌍 Surface totale Sénégal<br>196 722 km²
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="map-stats-bar">
+    <div class="map-stats-inner">
+      <div class="map-stat">
+        <div class="map-stat-val" id="mapMyKm">0.0</div>
+        <div class="map-stat-label">Mes km</div>
+      </div>
+      <div class="map-stat-divider"></div>
+      <div class="map-stat">
+        <div class="map-stat-val" id="mapMySurface">0.00021%</div>
+        <div class="map-stat-label">Territoire conquis</div>
+      </div>
+      <div class="map-stat-divider"></div>
+      <div class="map-stat">
+        <div class="map-stat-val" id="mapTotalPlayers">247</div>
+        <div class="map-stat-label">Joueurs actifs</div>
+      </div>
+      <div class="map-stat-divider"></div>
+      <div class="map-stat">
+        <div class="map-stat-val" id="mapTotalConquest">0.0084%</div>
+        <div class="map-stat-label">Sénégal conquis</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: BADGES ===== -->
+<div class="page" id="page-badges">
+  <div class="page-header">
+    <div class="page-title">🎖 Badges & Niveaux</div>
+    <div class="page-sub">Collecte des badges rares pour débloquer les niveaux supérieurs</div>
+  </div>
+  <div class="badges-content">
+
+    <!-- NIVEAUX -->
+    <div class="section-title">SYSTÈME DE <span>NIVEAUX</span></div>
+    <div class="levels-track">
+      <div class="level-card">
+        <div class="level-card-icon">🥾</div>
+        <div class="level-card-num">Niveau 1</div>
+        <div class="level-card-name">Débutant</div>
+        <div class="level-card-range">0 – 50 km</div>
+      </div>
+      <div class="level-card current">
+        <div class="level-card-icon">🏅</div>
+        <div class="level-card-num">Niveau 2</div>
+        <div class="level-card-name">Marcheur</div>
+        <div class="level-card-range">50 – 150 km</div>
+      </div>
+      <div class="level-card locked">
+        <div class="level-card-icon">🏃</div>
+        <div class="level-card-num">Niveau 3</div>
+        <div class="level-card-name">Coureur d'Élite</div>
+        <div class="level-card-range">150 – 300 km</div>
+      </div>
+      <div class="level-card locked">
+        <div class="level-card-icon">🦅</div>
+        <div class="level-card-num">Niveau 4</div>
+        <div class="level-card-name">Légende</div>
+        <div class="level-card-range">300+ km</div>
+      </div>
+    </div>
+
+    <!-- BADGES -->
+    <div class="section-title"><span>TES</span> BADGES</div>
+    <div class="badges-grid">
+      <div class="badge-card earned">
+        <div class="badge-rarity">COMMUN</div>
+        <div class="badge-emoji">👟</div>
+        <div class="badge-name">Premiers Pas</div>
+        <div class="badge-req">1ère session</div>
+      </div>
+      <div class="badge-card earned">
+        <div class="badge-rarity">COMMUN</div>
+        <div class="badge-emoji">🌅</div>
+        <div class="badge-name">Lève-tôt</div>
+        <div class="badge-req">Course avant 7h</div>
+      </div>
+      <div class="badge-card earned">
+        <div class="badge-rarity">COMMUN</div>
+        <div class="badge-emoji">📅</div>
+        <div class="badge-name">7 Jours</div>
+        <div class="badge-req">Streak 7 jours</div>
+      </div>
+      <div class="badge-card earned">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">🔥</div>
+        <div class="badge-name">En Feu</div>
+        <div class="badge-req">10 jours d'affilée</div>
+      </div>
+      <div class="badge-card earned rare">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">⚡</div>
+        <div class="badge-name">Éclair</div>
+        <div class="badge-req">5 km en 1 session</div>
+      </div>
+      <div class="badge-card earned rare">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">🗺️</div>
+        <div class="badge-name">Explorateur</div>
+        <div class="badge-req">Marche dans 3 quartiers</div>
+      </div>
+      <div class="badge-card earned rare">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">🌟</div>
+        <div class="badge-name">8 km d'un coup</div>
+        <div class="badge-req">8 km en 1 session</div>
+      </div>
+      <div class="badge-card locked">
+        <div class="badge-rarity">LÉGENDAIRE</div>
+        <div class="badge-emoji">🏆</div>
+        <div class="badge-name">Dakar 100</div>
+        <div class="badge-req">Finir le challenge Dakar</div>
+      </div>
+      <div class="badge-card locked">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">🌙</div>
+        <div class="badge-name">Noctambule</div>
+        <div class="badge-req">Course après 22h</div>
+      </div>
+      <div class="badge-card locked">
+        <div class="badge-rarity">RARE</div>
+        <div class="badge-emoji">🗓️</div>
+        <div class="badge-name">30 jours</div>
+        <div class="badge-req">Streak 30 jours</div>
+      </div>
+      <div class="badge-card locked">
+        <div class="badge-rarity">ÉPIQUE</div>
+        <div class="badge-emoji">👑</div>
+        <div class="badge-name">VIP</div>
+        <div class="badge-req">10 badges rares</div>
+      </div>
+      <div class="badge-card locked">
+        <div class="badge-rarity">LÉGENDAIRE</div>
+        <div class="badge-emoji">🦅</div>
+        <div class="badge-name">Légende Sénégal</div>
+        <div class="badge-req">Niveau 4 atteint</div>
+      </div>
+    </div>
+
+    <!-- 10 BADGES = NIVEAU SUP -->
+    <div style="margin-top:28px; background: linear-gradient(135deg, rgba(147,112,219,0.1), rgba(0,191,255,0.05)); border: 1px solid rgba(147,112,219,0.3); border-radius:16px; padding:20px;">
+      <div style="font-weight:700; font-size:15px; margin-bottom:6px;">🔮 Débloque le Niveau Supérieur</div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">10 badges rares = accès au Classement VIP + Tirage mensuel sponsorisé + Cadeaux partenaires</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="flex:1; background:rgba(255,255,255,0.06); border-radius:99px; height:8px;">
+          <div style="width:70%; height:100%; border-radius:99px; background:linear-gradient(90deg,#9370DB,#00BFFF);"></div>
+        </div>
+        <span style="font-family:'Orbitron',sans-serif; font-size:12px; color:#9370DB;">7/10</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: CLASSEMENT ===== -->
+<div class="page" id="page-classement">
+  <div class="page-header">
+    <div class="page-title">🏆 Classement</div>
+    <div class="page-sub" id="lb-subtitle">Chargement...</div>
+  </div>
+  <div class="leaderboard-content">
+
+    <div class="leaderboard-tabs">
+      <button class="lb-tab active" onclick="loadLeaderboard('national', this)">🌍 National</button>
+      <button class="lb-tab" onclick="loadLeaderboard('dakar', this)">📍 Dakar</button>
+      <button class="lb-tab" onclick="loadLeaderboard('region', this)">🗺️ Ma Région</button>
+      <button class="lb-tab" onclick="loadLeaderboard('vip', this)">👑 VIP</button>
+    </div>
+
+    <!-- TOP 3 podium -->
+    <div class="top3" id="lb-podium">
+      <div style="text-align:center;padding:40px;color:var(--muted);width:100%;">
+        <div style="font-size:32px;margin-bottom:12px;">⏳</div>
+        Chargement du classement...
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="lb-list" id="lb-list"></div>
+
+    <!-- Ma position -->
+    <div id="lb-my-position" style="margin-top:16px;"></div>
+
+    <!-- VIP INFO -->
+    <div style="margin-top:24px; background:var(--card); border:1px solid rgba(255,215,0,0.2); border-radius:16px; padding:20px; text-align:center;">
+      <div style="font-size:24px; margin-bottom:8px;">👑</div>
+      <div style="font-weight:700; font-size:15px; margin-bottom:6px; color:var(--gold)">Classement VIP</div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:16px;">Obtiens 10 badges rares ou passe en Premium pour accéder au classement VIP avec tirage mensuel sponsorisé.</div>
+      <button onclick="showPage('premium', document.querySelectorAll('.nav-tab')[5])" style="background:linear-gradient(135deg,var(--gold),var(--orange)); color:#000; border:none; border-radius:10px; padding:10px 28px; font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; cursor:pointer;">Voir Premium</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: ADMIN ===== -->
+<div class="page" id="page-admin">
+  <div class="page-header">
+    <div class="page-title">⚙️ Administration</div>
+    <div class="page-sub">Gestion des joueurs et statistiques globales</div>
+  </div>
+  <div style="padding:0 24px 40px; max-width:1100px; margin:0 auto;">
+
+    <!-- PIN protection -->
+    <div id="admin-lock" style="text-align:center; padding:60px 24px;">
+      <div style="font-size:48px; margin-bottom:16px;">🔐</div>
+      <div style="font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:3px; margin-bottom:8px;">ACCÈS RESTREINT</div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:24px;">Entre le code admin pour accéder au tableau de bord</div>
+      <div style="max-width:280px; margin:0 auto;">
+        <input id="admin-pin-input" type="password" placeholder="Code admin (1234)" maxlength="6"
+          class="auth-input" style="text-align:center; font-size:20px; letter-spacing:8px; margin-bottom:12px;"
+          onkeydown="if(event.key==='Enter') checkAdminPin()">
+        <button onclick="checkAdminPin()" class="auth-btn auth-btn-primary">Accéder →</button>
+        <div id="admin-pin-error" style="color:var(--red);font-size:13px;margin-top:8px;display:none;">Code incorrect</div>
+      </div>
+    </div>
+
+    <!-- Admin dashboard (hidden until PIN correct) -->
+    <div id="admin-dashboard" style="display:none;">
+
+      <!-- Global stats -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:28px;" id="admin-stats-grid">
+        <div class="stat-card green">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="admin-total-players">0</div>
+          <div class="stat-label">Joueurs inscrits</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">🏃</div>
+          <div class="stat-value" id="admin-total-km">0</div>
+          <div class="stat-label">km totaux</div>
+        </div>
+        <div class="stat-card gold">
+          <div class="stat-icon">🗓️</div>
+          <div class="stat-value" id="admin-today-players">0</div>
+          <div class="stat-label">Actifs aujourd'hui</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon">📍</div>
+          <div class="stat-value" id="admin-regions">0</div>
+          <div class="stat-label">Régions actives</div>
+        </div>
+      </div>
+
+      <!-- Search + filter -->
+      <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+        <input id="admin-search" type="text" placeholder="🔍 Rechercher un joueur..." class="auth-input" style="flex:1; min-width:180px;" oninput="filterAdminPlayers()">
+        <select id="admin-filter-region" class="auth-select" style="max-width:180px;" onchange="filterAdminPlayers()">
+          <option value="">Toutes les régions</option>
+          <option>Dakar</option><option>Thiès</option><option>Saint-Louis</option>
+          <option>Ziguinchor</option><option>Diourbel</option><option>Louga</option>
+          <option>Fatick</option><option>Kaolack</option><option>Kolda</option>
+          <option>Tambacounda</option><option>Matam</option><option>Kaffrine</option>
+          <option>Kédougou</option><option>Sédhiou</option>
+        </select>
+        <select id="admin-sort" class="auth-select" style="max-width:160px;" onchange="filterAdminPlayers()">
+          <option value="km">Trier: km ↓</option>
+          <option value="date">Trier: Date ↓</option>
+          <option value="name">Trier: Nom A-Z</option>
+        </select>
+      </div>
+
+      <!-- Players table -->
+      <div style="background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px;">LISTE DES JOUEURS</div>
+          <div id="admin-player-count" style="font-size:12px; color:var(--muted);"></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse;" id="admin-table">
+            <thead>
+              <tr style="background:rgba(255,255,255,0.03);">
+                <th style="padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">#</th>
+                <th style="padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">Joueur</th>
+                <th style="padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">Région</th>
+                <th style="padding:12px 16px; text-align:right; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">km Total</th>
+                <th style="padding:12px 16px; text-align:right; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">Niveau</th>
+                <th style="padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">Inscrit le</th>
+                <th style="padding:12px 16px; text-align:center; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body">
+              <tr><td colspan="7" style="padding:40px; text-align:center; color:var(--muted);">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Export button -->
+      <div style="margin-top:16px; display:flex; gap:10px;">
+        <button onclick="exportCSV()" style="background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border)'">
+          📥 Exporter CSV
+        </button>
+        <button onclick="refreshAdminData()" style="background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border)'">
+          🔄 Actualiser
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: PREMIUM ===== -->
+<div class="page" id="page-premium">
+  <div class="page-header">
+    <div class="page-title">👑 Premium</div>
+    <div class="page-sub">Dépasse tes limites avec Deuk Bi Premium</div>
+  </div>
+  <div class="premium-content">
+
+    <div class="premium-hero">
+      <div class="premium-hero-tag">DEUK BI PREMIUM</div>
+      <div class="premium-hero-title">JOUE AU NIVEAU<br>SUPÉRIEUR</div>
+      <div class="premium-hero-sub">Double tes points, accède aux challenges exclusifs et rejoins le classement VIP national.</div>
+    </div>
+
+    <div class="price-cards">
+      <!-- GRATUIT -->
+      <div class="price-card">
+        <div class="price-tier">Gratuit</div>
+        <div class="price-amount">0</div>
+        <div class="price-period">FCFA / mois</div>
+        <ul class="price-features">
+          <li><span class="feat-icon">✓</span> GPS tracking</li>
+          <li><span class="feat-icon">✓</span> Classement national</li>
+          <li><span class="feat-icon">✓</span> Badges de base</li>
+          <li><span class="feat-icon">✓</span> Challenges publics</li>
+          <li style="opacity:0.4"><span>✗</span> Double points</li>
+          <li style="opacity:0.4"><span>✗</span> Classement VIP</li>
+        </ul>
+        <button class="price-btn outline" disabled style="cursor:default;">Plan actuel</button>
+      </div>
+
+      <!-- PREMIUM -->
+      <div class="price-card popular">
+        <div class="price-tier">Premium</div>
+        <div class="price-amount">1 000</div>
+        <div class="price-period">FCFA / mois</div>
+        <ul class="price-features">
+          <li><span class="feat-icon">✓</span> Tout le gratuit</li>
+          <li><span class="feat-icon">✓</span> <strong>×2 points</strong> sur chaque km</li>
+          <li><span class="feat-icon">✓</span> Badge Premium exclusif</li>
+          <li><span class="feat-icon">✓</span> Classement VIP</li>
+          <li><span class="feat-icon">✓</span> Statistiques avancées</li>
+          <li><span class="feat-icon">✓</span> Challenges exclusifs</li>
+        </ul>
+        <button class="price-btn filled" onclick="showToast('🚀 Bientôt disponible — paiement Wave & Orange Money!')">Passer Premium</button>
+      </div>
+
+      <!-- ANNUEL -->
+      <div class="price-card">
+        <div class="price-tier">Premium Annuel</div>
+        <div class="price-amount">8 000</div>
+        <div class="price-period">FCFA / an <span style="color:var(--green); font-size:11px;">(-33%)</span></div>
+        <ul class="price-features">
+          <li><span class="feat-icon">✓</span> Tout le Premium</li>
+          <li><span class="feat-icon">✓</span> 4 mois offerts</li>
+          <li><span class="feat-icon">✓</span> Badge "Fondateur" à vie</li>
+          <li><span class="feat-icon">✓</span> Tirage mensuel sponsorisé</li>
+          <li><span class="feat-icon">✓</span> Cadeaux partenaires</li>
+          <li><span class="feat-icon">✓</span> Accès bêta nouvelles fonctionnalités</li>
+        </ul>
+        <button class="price-btn filled" onclick="showToast('🚀 Bientôt disponible — paiement Wave & Orange Money!')">S'abonner annuellement</button>
+      </div>
+    </div>
+
+    <!-- ANTI-CHEAT -->
+    <div class="section-title" style="padding: 0 0 4px;">SYSTÈME <span>ANTI-TRICHE</span></div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Pour garantir une compétition 100% équitable, Deuk Bi surveille en permanence :</p>
+    <div class="anticheat-grid">
+      <div class="ac-card">
+        <div class="ac-icon">🚗</div>
+        <div class="ac-text">
+          <div class="ac-title">Limite de vitesse</div>
+          <div class="ac-desc">Session annulée si vitesse > 20 km/h détectée</div>
+        </div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-icon">📍</div>
+        <div class="ac-text">
+          <div class="ac-title">GPS réel uniquement</div>
+          <div class="ac-desc">Détection des faux GPS et emplacements simulés</div>
+        </div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-icon">📡</div>
+        <div class="ac-text">
+          <div class="ac-title">Validation serveur</div>
+          <div class="ac-desc">Chaque trajet est validé par nos serveurs</div>
+        </div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-icon">📱</div>
+        <div class="ac-text">
+          <div class="ac-title">Analyse du mouvement</div>
+          <div class="ac-desc">Accéléromètre + GPS combinés pour détecter la triche</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+  <div class="mobile-nav-items">
+    <button class="mobile-nav-item active" onclick="showPage('dashboard', this)">
+      <span>🏃</span><span>Course</span>
+    </button>
+    <button class="mobile-nav-item" onclick="showPage('carte', this)">
+      <span>🗺️</span><span>Carte</span>
+    </button>
+    <button class="mobile-nav-item" onclick="showPage('badges', this)">
+      <span>🎖</span><span>Badges</span>
+    </button>
+    <button class="mobile-nav-item" onclick="showPage('classement', this)">
+      <span>🏆</span><span>Classement</span>
+    </button>
+    <button class="mobile-nav-item" onclick="showPage('admin', this)">
+      <span>⚙️</span><span>Admin</span>
+    </button>
+    <button class="mobile-nav-item" onclick="showPage('premium', this)">
+      <span>👑</span><span>Premium</span>
+    </button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============ SUPABASE ============
+  const SUPABASE_URL = 'https://xyxqcypkjwqbeshfiiuf.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_RBB9tj_I8jgPGXe-jIfLnw_UbCy9atA';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ============ AUTH SYSTEM — NOM UNIQUEMENT, SESSION PERMANENTE ============
+  let currentUser = null;
+  let selectedAvatar = null;
+  let selectedColor = '#00FF7F';
+  let currentStep = 1;
+
+  const STORAGE_KEY = 'deukbi_user';
+
+  // Au chargement : si un profil existe déjà → connexion automatique
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        currentUser = JSON.parse(saved);
+        document.getElementById('auth-screen').classList.add('hidden');
+        bootApp();
+        // Sync depuis Supabase pour avoir les données à jour
+        syncUserFromDB();
+        return;
+      }
+    } catch(e) {}
+    document.getElementById('auth-screen').classList.remove('hidden');
+  });
+
+  async function syncUserFromDB() {
+    if (!currentUser) return;
+    try {
+      const { data } = await sb.from('players').select('*').eq('name', currentUser.name).maybeSingle();
+      if (data) {
+        // DB est la source de vérité pour les km et stats
+        currentUser.km = data.km || 0;
+        currentUser.level = data.level || getLevel(data.km || 0);
+        currentUser.badges = data.badges || 0;
+        currentUser.streak = data.streak || 0;
+        currentUser.db_id = data.id;
+        if (data.region) currentUser.region = data.region;
+        if (data.avatar) currentUser.avatar = data.avatar;
+        if (data.color) currentUser.color = data.color;
+        if (data.photo) currentUser.photo = data.photo;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
+        bootApp(); // Rafraîchir tout l'affichage
+      }
+    } catch(e) { console.warn('Sync failed:', e); }
+  }
+
+  function validateStep1() {
+    const name = document.getElementById('input-name').value.trim();
+    const region = document.getElementById('input-region').value;
+    const btn = document.getElementById('btn-step1');
+    const isValid = name.length >= 2 && region !== '';
+    btn.disabled = !isValid;
+    btn.style.opacity = isValid ? '1' : '0.5';
+    btn.style.cursor = isValid ? 'pointer' : 'not-allowed';
+  }
+
+  function selectAvatar(el, emoji) {
+    document.querySelectorAll('.avatar-opt').forEach(a => a.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedAvatar = emoji;
+    document.getElementById('btn-step2').disabled = false;
+  }
+
+  function selectColor(el, color) {
+    document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedColor = color;
+  }
+
+  function goStep(n) {
+    if (n === 2) {
+      const name = document.getElementById('input-name')?.value.trim() || '';
+      const region = document.getElementById('input-region')?.value || '';
+      if (name.length < 2) { alert('Entre au moins 2 caractères pour ton nom'); return; }
+      if (!region) { alert('Choisis ta région'); return; }
+    }
+    document.querySelectorAll('.auth-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + n).classList.add('active');
+    currentStep = n;
+    document.querySelectorAll('.step-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i < n);
+    });
+  }
+
+  async function createProfile() {
+    const name = document.getElementById('input-name').value.trim();
+    const region = document.getElementById('input-region').value;
+
+    const btn = document.querySelector('#step-3 .auth-btn-primary');
+    btn.textContent = '⏳ Vérification...';
+    btn.disabled = true;
+
+    try {
+      // Vérifier si ce joueur existe déjà en base
+      const { data: existing } = await sb.from('players')
+        .select('*').eq('name', name).maybeSingle();
+
+      if (existing) {
+        // Joueur existant — récupérer son profil complet
+        const user = {
+          name: existing.name,
+          region: existing.region,
+          avatar: existing.avatar || '🏃',
+          color: existing.color || '#00FF7F',
+          km: existing.km || 0,
+          badges: existing.badges || 0,
+          streak: existing.streak || 0,
+          level: existing.level || 1,
+          db_id: existing.id,
+          createdAt: new Date(existing.created_at).getTime() || Date.now(),
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(user)); } catch(e) {}
+        currentUser = user;
+        document.getElementById('auth-screen').classList.add('hidden');
+        bootApp();
+        showToast(`Bon retour ${user.name} ! 🎉`);
+        return;
+      }
+    } catch(e) { console.warn('DB check failed:', e); }
+
+    // Nouveau joueur
+    const user = {
+      name, region,
+      avatar: selectedAvatar || '🏃',
+      color: selectedColor,
+      km: 0, badges: 0, streak: 0, level: 1,
+      createdAt: Date.now(),
+    };
+
+    try {
+      const { data, error } = await sb.from('players').insert([{
+        name, region,
+        avatar: user.avatar,
+        color: user.color,
+        km: 0, badges: 0, streak: 0, level: 1,
+        last_active: new Date().toISOString()
+      }]).select().single();
+
+      if (data) user.db_id = data.id;
+      if (error) console.warn('DB insert:', error.message);
+    } catch(e) { console.warn('Supabase offline, local only'); }
+
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(user)); } catch(e) {}
+    currentUser = user;
+    document.getElementById('auth-screen').classList.add('hidden');
+    bootApp();
+  }
+
+  function bootApp() {
+    if (!currentUser) return;
+
+    const km = currentUser.km || 0;
+    const badges = currentUser.badges || 0;
+    const streak = currentUser.streak || 0;
+    const level = getLevel(km);
+    const levelNames = ['', '🥾 Débutant', '🏅 Marcheur', '🏃 Élite', '🦅 Légende'];
+    const levelThresholds = [0, 0, 50, 150, 300];
+    const nextThresholds = [50, 50, 150, 300, 300];
+    const nextLevelNames = ['', 'Marcheur', 'Élite', 'Légende', 'Maximum'];
+
+    // Hero name
+    const nameParts = currentUser.name.split(' ');
+    const first = nameParts[0];
+    const rest = nameParts.slice(1).join(' ');
+    document.getElementById('heroName').innerHTML = rest
+      ? `${first} <span>${rest}</span>`
+      : `<span>${first}</span>`;
+
+    // Level badge
+    document.getElementById('heroLevel').textContent = level;
+    document.getElementById('heroLevelName').textContent = levelNames[level] || levelNames[1];
+
+    // XP Bar
+    const currentThreshold = levelThresholds[level] || 0;
+    const nextThreshold = nextThresholds[level] || 50;
+    const progressKm = km - currentThreshold;
+    const rangeKm = nextThreshold - currentThreshold;
+    const pct = Math.min(100, Math.round((progressKm / rangeKm) * 100));
+    const remaining = Math.max(0, nextThreshold - km);
+
+    document.getElementById('xpTitle').textContent = `Progression Niveau ${level + 1}`;
+    document.getElementById('xpVal').textContent = `${km.toFixed(1)} / ${nextThreshold} km`;
+    document.getElementById('xpBarFill').style.width = pct + '%';
+    document.getElementById('xpNext').innerHTML = `Il te reste <strong style="color:var(--text)">${remaining.toFixed(1)} km</strong> pour atteindre le niveau <strong style="color:var(--gold)">${nextLevelNames[level] || 'Maximum'}</strong> 🔥`;
+
+    // Stats cards
+    document.getElementById('statKm').textContent = km.toFixed(1);
+    document.getElementById('statBadges').textContent = badges;
+    document.getElementById('statStreak').textContent = streak;
+    document.getElementById('statRank').textContent = '#—';
+
+    // Challenge progress (Dakar 100 km)
+    const challengeGoal = 100;
+    const challengePct = Math.min(100, Math.round((km / challengeGoal) * 100));
+    document.getElementById('challengeLabel').textContent = `${km.toFixed(1)} km / ${challengeGoal} km`;
+    document.getElementById('challengePct').textContent = challengePct + '%';
+    document.getElementById('challengeBarFill').style.width = challengePct + '%';
+
+    const avatarDisplay = currentUser.photo
+      ? `<img src="${currentUser.photo}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--green);">`
+      : `<span style="font-size:22px;">${currentUser.avatar}</span>`;
+
+    // Nav user area
+    document.getElementById('nav-user-area').innerHTML = `
+      <div style="position:relative;">
+        <div style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 10px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.03);" onclick="toggleUserMenu()">
+          ${avatarDisplay}
+          <div>
+            <div style="font-size:13px;font-weight:700;line-height:1.2;">${currentUser.name}</div>
+            <div style="font-size:11px;color:var(--muted);">📍 ${currentUser.region}</div>
+          </div>
+          <span style="color:var(--muted);font-size:12px;">▾</span>
+        </div>
+        <div id="user-menu" style="display:none;position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:8px;z-index:200;min-width:200px;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);margin-bottom:6px;">
+            <div style="font-size:16px;margin-bottom:4px;">${currentUser.photo ? `<img src="${currentUser.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;">` : currentUser.avatar} <strong>${currentUser.name}</strong></div>
+            <div style="font-size:11px;color:var(--muted);">📍 ${currentUser.region}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Membre depuis ${new Date(currentUser.createdAt).toLocaleDateString('fr-SN')}</div>
+          </div>
+          <button onclick="openProfileSettings()" style="width:100%;text-align:left;background:transparent;border:none;color:var(--text);font-size:13px;padding:10px 16px;border-radius:8px;cursor:pointer;font-family:'Space Grotesk',sans-serif;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">⚙️ Modifier mon profil</button>
+          <button onclick="logout()" style="width:100%;text-align:left;background:transparent;border:none;color:var(--red);font-size:13px;padding:10px 16px;border-radius:8px;cursor:pointer;font-family:'Space Grotesk',sans-serif;" onmouseover="this.style.background='rgba(255,45,85,0.08)'" onmouseout="this.style.background='transparent'">🚪 Changer de joueur</button>
+        </div>
+      </div>
+    `;
+
+    // Map km
+    document.getElementById('mapMyKm').textContent = km.toFixed(1);
+
+    // Map legend
+    const mapLegendMoi = document.querySelector('.map-legend .legend-item:first-child span');
+    if (mapLegendMoi) mapLegendMoi.textContent = `Toi (${currentUser.name})`;
+
+    // Fetch real rank from Supabase
+    sb.from('players').select('name', { count: 'exact' }).gt('km', km)
+      .then(({ count }) => {
+        const rank = (count || 0) + 1;
+        document.getElementById('statRank').textContent = '#' + rank;
+      }).catch(() => {});
+  }
+
+  function toggleUserMenu() {
+    const menu = document.getElementById('user-menu');
+    if (menu) menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  }
+
+  // Fermer le menu au clic extérieur
+  document.addEventListener('click', (e) => {
+    const area = document.getElementById('nav-user-area');
+    const menu = document.getElementById('user-menu');
+    if (menu && area && !area.contains(e.target)) menu.style.display = 'none';
+  });
+
+  function logout() {
+    if (!confirm('Changer de joueur ? Ton profil restera sauvegardé sur cet appareil.')) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+    location.reload();
+  }
+
+  function showPage(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.mobile-nav-item').forEach(t => t.classList.remove('active'));
+
+    if (btn) {
+      btn.classList.add('active');
+      const pages = ['dashboard', 'carte', 'badges', 'classement', 'admin', 'premium'];
+      const idx = pages.indexOf(name);
+      const mobileItems = document.querySelectorAll('.mobile-nav-item');
+      const navTabs = document.querySelectorAll('.nav-tab');
+      if (idx >= 0) {
+        if (mobileItems[idx]) mobileItems[idx].classList.add('active');
+        if (navTabs[idx]) navTabs[idx].classList.add('active');
+      }
+    }
+
+    // Init map when first shown
+    if (name === 'carte' && !mapInitialized) initMap();
+    if (name === 'admin') renderAdminPage();
+    if (name === 'classement') loadLeaderboard(currentLbMode || 'national');
+    if (name !== 'carte') window.scrollTo(0, 0);
+  }
+
+  // LEADERBOARD TABS
+  function switchTab(btn) {
+    document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // TOAST
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // TRACKER — live map integration
+  let running = false;
+  let seconds = 0;
+  let km = 0;
+  let timer;
+  let gpsWatchId = null;
+  let myMarker = null;
+  let myPolyline = null;
+  let myLivePath = [];
+  let livePos = [14.7300, -17.4600];
+
+  function toggleRun() {
+    if (!running) {
+      startRun();
+    } else {
+      stopRun();
+    }
+  }
+
+  function startRun() {
+    running = true;
+    seconds = 0; km = 0;
+    myLivePath = [livePos];
+
+    // Update dashboard button
+    const btn = document.getElementById('startBtn');
+    btn.innerHTML = '<span>⏹</span> ARRÊTER';
+    btn.classList.add('running');
+    document.getElementById('gpsStatus').textContent = 'Session en cours';
+
+    // Switch to map page immediately
+    showPage('carte', document.querySelectorAll('.nav-tab')[1]);
+
+    // Init map if needed then zoom to user
+    if (!mapInitialized) {
+      initMap();
+      setTimeout(() => startLiveTracking(), 400);
+    } else {
+      startLiveTracking();
+    }
+  }
+
+  function startLiveTracking() {
+    const userColor = currentUser ? currentUser.color : '#00FF7F';
+
+    // Show HUD
+    document.getElementById('mapRunHud').classList.add('active');
+    document.getElementById('mapLiveBadge').classList.add('active');
+    document.getElementById('mapGpsBtn').style.top = '140px';
+
+    // Create live polyline
+    myPolyline = L.polyline([livePos], {
+      color: userColor, weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round'
+    }).addTo(leafletMap);
+
+    // Glow polyline
+    L.polyline([livePos], {
+      color: userColor, weight: 12, opacity: 0.12, lineCap: 'round', lineJoin: 'round'
+    }).addTo(leafletMap);
+
+    // Live marker
+    const avatar = currentUser ? currentUser.avatar : '🏃';
+    const markerHtml = `
+      <div style="position:relative;width:40px;height:40px;">
+        <div style="position:absolute;inset:0;border-radius:50%;background:${userColor};opacity:0.25;animation:pulse 1.2s infinite;transform-origin:center;"></div>
+        <div style="position:absolute;inset:4px;border-radius:50%;background:rgba(10,10,15,0.9);border:2.5px solid ${userColor};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 16px ${userColor}80;">${avatar}</div>
+      </div>`;
+
+    myMarker = L.marker(livePos, {
+      icon: L.divIcon({ html: markerHtml, className: '', iconSize: [40,40], iconAnchor: [20,20] }),
+      zIndexOffset: 1000
+    }).addTo(leafletMap);
+
+    leafletMap.setView(livePos, 15);
+
+    speak(`Bonne course ${currentUser ? currentUser.name : ''} ! Allez, en avant !`);
+
+    // Chrono seulement — km vient du vrai GPS
+    let lastAudioMin = 0;
+    let paceHistory = [];
+    let lastGpsPos = null;
+
+    timer = setInterval(() => {
+      seconds++;
+      const mins = Math.floor(seconds/60).toString().padStart(2,'0');
+      const secs = (seconds%60).toString().padStart(2,'0');
+      document.getElementById('timeDisplay').textContent = mins+':'+secs;
+      document.getElementById('hudTime').textContent = mins+':'+secs;
+      document.getElementById('calDisplay').textContent = Math.floor(km * 60);
+
+      let currentPace = 0;
+      if (km > 0) {
+        currentPace = seconds / km;
+        const pm = Math.floor(currentPace/60).toString().padStart(2,'0');
+        const ps = Math.floor(currentPace%60).toString().padStart(2,'0');
+        document.getElementById('paceDisplay').textContent = pm+"'"+ps+'"';
+        document.getElementById('hudPace').textContent = pm+"'"+ps+'"';
+      }
+
+      // Audio coach périodique
+      if (audioEnabled) {
+        const elapsedMins = Math.floor(seconds/60);
+        const intervalMins = parseInt(document.getElementById('audioInterval')?.value || 2);
+        paceHistory.push(currentPace);
+        if (paceHistory.length > 30) paceHistory.shift();
+
+        if (elapsedMins > 0 && elapsedMins !== lastAudioMin && elapsedMins % intervalMins === 0) {
+          lastAudioMin = elapsedMins;
+          buildAudioAnnouncement(km, seconds, currentPace, livePos);
+        }
+        if (seconds % 30 === 0 && paceHistory.length >= 20 && document.getElementById('opt-rythme')?.checked) {
+          const recent = paceHistory.slice(-10).reduce((a,b)=>a+b,0)/10;
+          const older = paceHistory.slice(0,10).reduce((a,b)=>a+b,0)/10;
+          if (recent - older > 15) speak('Tu ralentis. Allez, maintiens le rythme !');
+          else if (older - recent > 15) speak('Excellent ! Tu accélères ! Continue !');
+        }
+      }
+    }, 1000);
+
+    // ===== VRAI GPS =====
+    if (!navigator.geolocation) {
+      showToast('⚠️ GPS non disponible sur cet appareil');
+      return;
+    }
+
+    // Position initiale
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const startPos = [pos.coords.latitude, pos.coords.longitude];
+        livePos = startPos;
+        lastGpsPos = startPos;
+        myLivePath = [startPos];
+        if (myMarker) myMarker.setLatLng(startPos);
+        if (leafletMap) leafletMap.setView(startPos, 17);
+        document.getElementById('gpsStatus').textContent = '📍 GPS actif';
+      },
+      () => { document.getElementById('gpsStatus').textContent = '⚠️ GPS en attente...'; },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+
+    // Suivi continu — se déclenche uniquement quand tu bouges vraiment
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+
+        // Ignorer si signal trop imprécis (> 20m)
+        if (accuracy > 20) return;
+
+        const newPos = [latitude, longitude];
+
+        if (lastGpsPos) {
+          const d = haversineDistance(lastGpsPos, newPos);
+
+          // Ignorer bruit GPS (< 5m = 0.005 km) et sauts aberrants (> 50m)
+          if (d >= 0.005 && d < 0.05) {
+            const prevKmInt = Math.floor(km);
+            km += d;
+            lastGpsPos = newPos;
+            document.getElementById('kmDisplay').textContent = km.toFixed(2);
+            document.getElementById('hudKm').textContent = km.toFixed(2);
+
+            // Annonce au km franchi
+            if (audioEnabled && Math.floor(km) > prevKmInt && Math.floor(km) > 0) {
+              const m = Math.floor(km);
+              speak(`${m} kilomètre${m>1?'s':''} ! ${MOTIVATION_MSGS[m % MOTIVATION_MSGS.length]}`);
+            }
+          }
+          // Si déplacement trop petit → ne pas mettre à jour lastGpsPos
+          // pour accumuler les petits mouvements avant de les compter
+        } else {
+          lastGpsPos = newPos;
+        }
+
+        // Mettre à jour la position sur la carte seulement si déplacement réel
+        const displayDist = lastGpsPos ? haversineDistance(lastGpsPos, newPos) : 1;
+        if (displayDist > 0.002) {
+          livePos = newPos;
+          myLivePath.push(newPos);
+          if (myMarker) myMarker.setLatLng(newPos);
+          if (myPolyline) myPolyline.setLatLngs(myLivePath);
+          if (leafletMap) leafletMap.panTo(newPos, { animate: true, duration: 0.8 });
+        }
+      },
+      (err) => {
+        if (err.code === 1) showToast('⚠️ Autorise le GPS dans ton navigateur');
+        else if (err.code === 2) showToast('⚠️ Signal GPS faible — essaie en extérieur');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  // Distance réelle entre 2 points GPS (formule Haversine) en km
+  function haversineDistance([lat1, lon1], [lat2, lon2]) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 +
+              Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+              Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  function stopRun() {
+    running = false;
+    clearInterval(timer);
+
+    // Arrêter le GPS
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+
+    // Reset dashboard button
+    const btn = document.getElementById('startBtn');
+    if (btn) { btn.innerHTML = '<span>▶</span> DÉMARRER'; btn.classList.remove('running'); }
+    const gpsEl = document.getElementById('gpsStatus');
+    if (gpsEl) gpsEl.textContent = 'GPS Prêt';
+
+    // Hide HUD
+    document.getElementById('mapRunHud').classList.remove('active');
+    document.getElementById('mapLiveBadge').classList.remove('active');
+    document.getElementById('mapGpsBtn').style.top = '80px';
+
+    if (km > 0) {
+      // Save locally
+      if (currentUser) {
+        currentUser.km = (currentUser.km || 0) + km;
+        currentUser.level = getLevel(currentUser.km);
+        try { localStorage.setItem('deukbi_user', JSON.stringify(currentUser)); } catch(e){}
+        document.getElementById('mapMyKm').textContent = currentUser.km.toFixed(1);
+        document.getElementById('kmDisplay').textContent = '0.00';
+        // Refresh all dashboard stats
+        bootApp();
+        // Sync to Supabase
+        sb.from('players')
+          .update({ km: currentUser.km, level: currentUser.level, last_active: new Date().toISOString() })
+          .eq('name', currentUser.name).eq('region', currentUser.region)
+          .then(({ error }) => { if (error) console.warn('km sync:', error.message); });
+      }
+      // Audio farewell
+      if (audioEnabled) announceStop(km, seconds);
+      const finalKm = km, finalSecs = seconds, finalCal = Math.floor(km * 60);
+      setTimeout(() => openShareModal(finalKm, finalSecs, finalCal), audioEnabled ? 4000 : 400);
+    }
+
+    seconds = 0; km = 0;
+    document.getElementById('timeDisplay').textContent = '00:00';
+    document.getElementById('calDisplay').textContent = '0';
+    document.getElementById('paceDisplay').textContent = "--'--\"";
+    document.getElementById('hudKm').textContent = '0.00';
+    document.getElementById('hudTime').textContent = '00:00';
+    document.getElementById('hudPace').textContent = "--'--";
+  }
+
+  function getLevel(km) {
+    if (km >= 300) return 4;
+    if (km >= 150) return 3;
+    if (km >= 50) return 2;
+    return 1;
+  }
+
+  function toggleAudioDuringRun() {
+    toggleAudio();
+    const btn = document.getElementById('hudAudioBtn');
+    if (btn) btn.textContent = audioEnabled ? '🔊' : '🔇';
+  }
+
+  function stopRunFromMap() { stopRun(); }
+
+  function centerOnMe() {
+    if (leafletMap && myMarker) {
+      leafletMap.setView(myMarker.getLatLng(), 15, {animate:true});
+    } else if (leafletMap) {
+      centerOnSenegal();
+    }
+  }
+
+  // Tracks réels chargés depuis Supabase
+  let playerTracks = [];
+
+  async function loadRealPlayerTracks() {
+    try {
+      const { data } = await sb.from('players').select('name,color,avatar,region,km').order('km', { ascending: false }).limit(20);
+      if (data) {
+        playerTracks = data.map((p, i) => ({
+          ...p,
+          rank: i + 1,
+          isMe: currentUser && p.name === currentUser.name,
+          // Les vraies traces GPS seront ajoutées quand ils courent
+          paths: [],
+          center: getRegionCenter(p.region)
+        }));
+      }
+    } catch(e) {}
+  }
+
+  function getRegionCenter(region) {
+    const centers = {
+      'Dakar': [14.6928, -17.4467],
+      'Thiès': [14.7833, -16.9167],
+      'Saint-Louis': [16.0179, -16.4896],
+      'Ziguinchor': [12.5681, -16.2719],
+      'Diourbel': [14.6556, -16.2289],
+      'Louga': [15.6167, -16.2167],
+      'Fatick': [14.3390, -16.4116],
+      'Kaolack': [14.1520, -16.0756],
+      'Kolda': [12.8985, -14.9411],
+      'Tambacounda': [13.7707, -13.6673],
+      'Matam': [15.6559, -13.2558],
+      'Kaffrine': [14.1058, -15.5509],
+      'Kédougou': [12.5561, -12.1747],
+      'Sédhiou': [12.7081, -15.5569],
+    };
+    return centers[region] || [14.4974, -14.4524];
+  }
+
+  function initMap() {
+    mapInitialized = true;
+
+    // Senegal bounding box
+    const senegalBounds = L.latLngBounds(
+      L.latLng(12.2, -17.6),
+      L.latLng(16.7, -11.3)
+    );
+
+    leafletMap = L.map('map', {
+      zoomControl: true,
+      attributionControl: true,
+      maxBounds: senegalBounds,
+      maxBoundsViscosity: 1.0,
+      minZoom: 6,
+      maxZoom: 18,
+    }).setView([14.4974, -14.4524], 7);
+
+    // Satellite imagery
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles © Esri',
+      maxZoom: 18,
+    }).addTo(leafletMap);
+
+    // Labels overlay
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+      opacity: 0.7,
+    }).addTo(leafletMap);
+
+    // Charger et afficher les vrais joueurs depuis Supabase
+    loadRealPlayerTracks().then(() => {
+      playerTracks.forEach(player => {
+        if (!player.center) return;
+        const color = player.color || '#00FF7F';
+        const isMe = player.isMe;
+
+        // Cercle de territoire (proportionnel aux km réels)
+        if (player.km > 0) {
+          const radius = Math.sqrt(player.km) * 600;
+          L.circle(player.center, {
+            color,
+            fillColor: color,
+            fillOpacity: isMe ? 0.12 : 0.06,
+            weight: isMe ? 2 : 1,
+            opacity: isMe ? 0.6 : 0.25,
+            radius,
+          }).addTo(leafletMap);
+        }
+
+        // Marqueur joueur
+        const size = isMe ? 16 : 10;
+        const markerHtml = `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;border:2px solid rgba(0,0,0,0.5);box-shadow:0 0 ${isMe?14:6}px ${color};">
+          ${isMe ? `<div style="position:absolute;top:-24px;left:50%;transform:translateX(-50%);background:rgba(10,10,15,0.9);color:${color};font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap;border:1px solid ${color}40;">${currentUser.avatar} MOI</div>` : ''}
+        </div>`;
+
+        const icon = L.divIcon({ html: markerHtml, className: '', iconSize: [size,size], iconAnchor: [size/2,size/2] });
+        const marker = L.marker(player.center, { icon }).addTo(leafletMap);
+        marker.bindPopup(`<div style="font-family:'Space Grotesk',sans-serif;min-width:140px;background:#12121A;color:#E8E8F0;border:none;padding:4px;">
+          <div style="font-weight:700;font-size:14px;color:${color};margin-bottom:4px;">${player.avatar||'🏃'} ${player.name}</div>
+          <div style="font-size:12px;color:#6B6B8A;">📍 ${player.region}</div>
+          <div style="font-size:12px;color:#6B6B8A;">🏆 Rang #${player.rank}</div>
+          <div style="font-size:13px;margin-top:4px;"><strong style="color:${color}">${(player.km||0).toFixed(1)} km</strong> parcourus</div>
+        </div>`, { className: 'map-popup' });
+      });
+    });
+          <div style="font-size:12px; color:#6B6B8A;">Distance : <strong style="color:${player.color};">${player.km} km</strong></div>
+        </div>
+      `, {
+        className: 'custom-popup',
+      });
+    });
+
+    // Custom popup style
+    const style = document.createElement('style');
+    style.textContent = `
+      .custom-popup .leaflet-popup-content-wrapper {
+        background: #12121A !important;
+        border: 1px solid rgba(0,255,127,0.2) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6) !important;
+        color: #E8E8F0 !important;
+      }
+      .custom-popup .leaflet-popup-tip { background: #12121A !important; }
+      .custom-popup .leaflet-popup-close-button { color: #6B6B8A !important; }
+    `;
+    document.head.appendChild(style);
+
+    // Sénégal border outline (approximate bounding box as polygon)
+    // Simple approximate shape of Senegal
+    const senegalBorder = [
+      [12.307, -16.713],[12.464, -16.282],[12.628, -15.967],[12.872, -15.625],
+      [13.064, -15.623],[13.154, -15.814],[13.333, -15.831],[13.508, -15.830],
+      [13.773, -15.568],[13.876, -15.567],[14.099, -15.567],[14.340, -15.498],
+      [14.535, -15.498],[14.534, -15.498],[14.740, -15.498],[15.000, -15.734],
+      [15.236, -15.734],[15.493, -16.498],[15.638, -16.497],[15.769, -16.870],
+      [16.084, -16.869],[16.209, -16.870],[16.439, -16.368],[16.563, -16.368],
+      [16.563, -15.623],[16.478, -15.621],[16.229, -15.136],[15.806, -14.485],
+      [15.648, -14.314],[15.494, -14.313],[15.235, -14.313],[14.977, -14.314],
+      [14.740, -14.313],[14.533, -14.313],[14.097, -14.690],[13.871, -14.835],
+      [13.630, -14.956],[13.343, -15.031],[13.229, -15.266],[12.978, -15.265],
+      [12.628, -15.264],[12.364, -15.264],[12.307, -15.265],[12.307, -16.713]
+    ];
+
+    L.polygon(senegalBorder, {
+      color: 'rgba(0,255,127,0.4)',
+      weight: 2,
+      fillColor: 'rgba(0,255,127,0.03)',
+      fillOpacity: 1,
+      dashArray: '6 4',
+    }).addTo(leafletMap);
+
+    setTimeout(() => leafletMap.invalidateSize(), 100);
+  }
+
+  function centerOnSenegal() {
+    if (leafletMap) leafletMap.setView([14.4974, -14.4524], 7);
+  }
+  setTimeout(() => {
+    document.querySelector('.xp-bar-fill').style.width = '62%';
+    document.querySelector('.challenge-bar-fill').style.width = '34%';
+  }, 300);
+
+  // ============ PWA — Service Worker + Install Prompt ============
+  let deferredPrompt = null;
+
+  // Register SW + mise à jour automatique
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => {
+          console.log('✅ Deuk Bi SW enregistré');
+          // Vérifier les mises à jour toutes les 60 secondes
+          setInterval(() => reg.update(), 60000);
+        })
+        .catch(e => console.log('SW erreur:', e));
+
+      // Écouter le message du SW quand une nouvelle version est activée
+      navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data?.type === 'SW_UPDATED') {
+          showToast('🔄 Mise à jour disponible — rechargement...');
+          setTimeout(() => window.location.reload(), 2000);
+        }
+      });
+    });
+  }
+
+  // Capturer l'event "install"
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Afficher le bandeau d'installation après 3s
+    setTimeout(() => showInstallBanner(), 3000);
+  });
+
+  function showInstallBanner() {
+    if (!deferredPrompt) return;
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.style.display = 'flex';
+  }
+
+  function installApp() {
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.style.display = 'none';
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice => {
+      if (choice.outcome === 'accepted') showToast('🎉 Deuk Bi installé sur ton téléphone !');
+      deferredPrompt = null;
+    });
+  }
+
+  function dismissInstall() {
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.style.display = 'none';
+  }
+
+  // Détecter si déjà installé
+  window.addEventListener('appinstalled', () => {
+    showToast('✅ Deuk Bi installé avec succès !');
+    deferredPrompt = null;
+  });
+</script>
+<!-- INSTALL BANNER -->
+<div id="install-banner" style="
+  display:none;
+  position:fixed;
+  bottom:80px;
+  left:12px; right:12px;
+  z-index:9998;
+  background:linear-gradient(135deg,#12121A,#1A1A28);
+  border:1px solid rgba(0,255,127,0.35);
+  border-radius:18px;
+  padding:16px 18px;
+  align-items:center;
+  gap:14px;
+  box-shadow:0 8px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0,255,127,0.08);
+  animation: slideUp 0.4s cubic-bezier(0.34,1.56,0.64,1);
+">
+  <svg width="40" height="40" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+    <defs><linearGradient id="lg-install" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00FF7F"/><stop offset="100%" stop-color="#00BFFF"/></linearGradient></defs>
+    <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="url(#lg-install)" opacity="0.2"/>
+    <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="none" stroke="url(#lg-install)" stroke-width="1.5"/>
+    <circle cx="20" cy="9" r="2.5" fill="#00FF7F"/>
+    <line x1="20" y1="11.5" x2="17" y2="20" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+    <line x1="17" y1="20" x2="13" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+    <line x1="17" y1="20" x2="22" y2="26" stroke="#00FF7F" stroke-width="2" stroke-linecap="round"/>
+    <line x1="20" y1="14" x2="15" y2="18" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="20" y1="14" x2="25" y2="17" stroke="#00BFFF" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>
+  <div style="flex:1;">
+    <div style="font-weight:700;font-size:14px;margin-bottom:2px;">Installer Deuk Bi</div>
+    <div style="font-size:12px;color:#6B6B8A;">Ajoute l'app sur ton écran d'accueil</div>
+  </div>
+  <button onclick="installApp()" style="background:linear-gradient(135deg,#00FF7F,#00BFFF);color:#000;border:none;border-radius:10px;padding:10px 18px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;cursor:pointer;white-space:nowrap;">Installer</button>
+  <button onclick="dismissInstall()" style="background:transparent;border:none;color:#6B6B8A;font-size:20px;cursor:pointer;padding:4px;line-height:1;">×</button>
+</div>
+
+<style>
+  /* ========= SHARE MODAL ========= */
+  .share-overlay {
+    position: fixed; inset: 0; z-index: 9990;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .share-overlay.show { opacity: 1; pointer-events: all; }
+
+  .share-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px 28px 0 0;
+    padding: 28px 24px 40px;
+    width: 100%; max-width: 480px;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.34,1.2,0.64,1);
+  }
+  .share-overlay.show .share-card { transform: translateY(0); }
+
+  .share-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    margin: 0 auto 24px;
+  }
+
+  .share-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 3px;
+    text-align: center; margin-bottom: 4px;
+  }
+  .share-sub { text-align:center; font-size:13px; color:var(--muted); margin-bottom:24px; }
+
+  /* Session result card */
+  .session-result {
+    background: linear-gradient(135deg, rgba(0,255,127,0.07), rgba(0,191,255,0.04));
+    border: 1px solid rgba(0,255,127,0.2);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .result-user-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .result-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    background: rgba(0,255,127,0.08);
+  }
+  .result-name { font-weight: 700; font-size: 15px; }
+  .result-date { font-size: 12px; color: var(--muted); }
+
+  .result-stats {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
+  }
+  .result-stat { text-align: center; }
+  .result-stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px; font-weight: 700; color: var(--green);
+    line-height: 1;
+  }
+  .result-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+  .result-badge {
+    margin-top: 14px;
+    background: rgba(255,215,0,0.08);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--gold);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Share buttons */
+  .share-btns { display: flex; flex-direction: column; gap: 10px; }
+
+  .share-btn {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+
+  .share-btn-whatsapp {
+    background: #25D366; color: #fff;
+    box-shadow: 0 4px 20px rgba(37,211,102,0.3);
+  }
+  .share-btn-whatsapp:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(37,211,102,0.4); }
+
+  .share-btn-instagram {
+    background: linear-gradient(135deg, #E1306C, #C13584, #833AB4, #F77737);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(225,48,108,0.3);
+  }
+  .share-btn-instagram:hover { transform: translateY(-1px); }
+
+  .share-btn-copy {
+    background: var(--dark3); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .share-btn-copy:hover { border-color: var(--green); color: var(--green); }
+
+  .share-btn-native {
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 14px; font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600; letter-spacing: 0;
+  }
+
+  .share-dismiss {
+    width: 100%; margin-top: 8px;
+    background: transparent; border: none;
+    color: var(--muted); font-size: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer; padding: 10px;
+  }
+  .share-dismiss:hover { color: var(--text); }
+</style>
+
+<!-- ===== SHARE MODAL ===== -->
+<div class="share-overlay" id="share-overlay" onclick="closeShareIfOutside(event)">
+  <div class="share-card">
+    <div class="share-handle"></div>
+    <div class="share-title">🏁 Session Terminée !</div>
+    <div class="share-sub">Partage ta performance avec tes amis</div>
+
+    <div class="session-result">
+      <div class="result-user-row">
+        <div class="result-avatar" id="shareAvatar">🏃</div>
+        <div>
+          <div class="result-name" id="shareName">—</div>
+          <div class="result-date" id="shareDate">—</div>
+        </div>
+      </div>
+
+      <!-- MINI CARTE DU CIRCUIT -->
+      <div style="position:relative;width:100%;height:160px;border-radius:14px;overflow:hidden;margin-bottom:14px;background:#0a0f0a;">
+        <canvas id="routeCanvas" width="400" height="160" style="width:100%;height:100%;display:block;"></canvas>
+        <div style="position:absolute;bottom:8px;right:10px;font-size:10px;color:rgba(255,255,255,0.4);font-family:monospace;">Circuit parcouru</div>
+      </div>
+
+      <div class="result-stats">
+        <div class="result-stat">
+          <div class="result-stat-val" id="shareKm">0.00</div>
+          <div class="result-stat-label">km</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-val" id="shareTime">00:00</div>
+          <div class="result-stat-label">Durée</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-val" id="shareCal">0</div>
+          <div class="result-stat-label">Calories</div>
+        </div>
+      </div>
+      <div class="result-badge" id="shareBadge" style="display:none">
+        🎖 <span id="shareBadgeText">Nouveau badge débloqué !</span>
+      </div>
+    </div>
+
+    <div class="share-btns">
+      <button class="share-btn share-btn-whatsapp" onclick="shareWhatsApp()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Partager sur WhatsApp
+      </button>
+      <button class="share-btn share-btn-instagram" onclick="shareInstagram()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+        Story Instagram
+      </button>
+      <button class="share-btn share-btn-copy" onclick="copyShareText()">
+        📋 Copier le message
+      </button>
+      <button class="share-btn" onclick="downloadRouteImage()" style="background:rgba(0,255,127,0.12);border:1px solid rgba(0,255,127,0.25);color:var(--green);">
+        🖼️ Télécharger l'image
+      </button>
+      <button class="share-btn share-btn-native" id="nativeShareBtn" style="display:none" onclick="nativeShare()">
+        ↑ Partager via...
+      </button>
+    </div>
+    <button class="share-dismiss" onclick="closeShare()">Fermer sans partager</button>
+  </div>
+</div>
+
+<!-- ===== PROFILE SETTINGS MODAL ===== -->
+<div id="profile-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1100;overflow-y:auto;padding:20px;">
+  <div style="max-width:480px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;">⚙️ MON PROFIL</div>
+      <button onclick="closeProfileSettings()" style="background:rgba(255,255,255,0.06);border:none;color:var(--text);width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+
+    <!-- Photo de profil -->
+    <div style="text-align:center;margin-bottom:24px;">
+      <div style="position:relative;display:inline-block;">
+        <div id="profilePhotoPreview" style="width:90px;height:90px;border-radius:50%;border:3px solid var(--green);background:rgba(0,255,127,0.1);display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden;margin:0 auto 12px;">🏃</div>
+        <label for="photoInput" style="position:absolute;bottom:8px;right:-4px;background:var(--green);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;">📷</label>
+        <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="previewPhoto(this)">
+      </div>
+      <div style="font-size:12px;color:var(--muted);">Appuie sur 📷 pour changer ta photo</div>
+    </div>
+
+    <!-- Nom (non modifiable) -->
+    <div style="margin-bottom:16px;">
+      <label class="auth-label">Nom de coureur</label>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-size:15px;color:var(--muted);" id="profileNameDisplay">—</div>
+    </div>
+
+    <!-- Région -->
+    <div style="margin-bottom:16px;">
+      <label class="auth-label">Région actuelle</label>
+      <select class="auth-select" id="profileRegion">
+        <option value="Dakar">Dakar</option>
+        <option value="Thiès">Thiès</option>
+        <option value="Diourbel">Diourbel</option>
+        <option value="Saint-Louis">Saint-Louis</option>
+        <option value="Ziguinchor">Ziguinchor</option>
+        <option value="Louga">Louga</option>
+        <option value="Fatick">Fatick</option>
+        <option value="Kaolack">Kaolack</option>
+        <option value="Kolda">Kolda</option>
+        <option value="Tambacounda">Tambacounda</option>
+        <option value="Matam">Matam</option>
+        <option value="Kaffrine">Kaffrine</option>
+        <option value="Kédougou">Kédougou</option>
+        <option value="Sédhiou">Sédhiou</option>
+      </select>
+    </div>
+
+    <!-- Avatar emoji -->
+    <div style="margin-bottom:16px;">
+      <label class="auth-label">Avatar</label>
+      <div class="avatar-grid" id="profileAvatarGrid">
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🦁')">🦁</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🐆')">🐆</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🦅')">🦅</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🐘')">🐘</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🦊')">🦊</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🐺')">🐺</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'⚡')">⚡</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🔥')">🔥</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🌟')">🌟</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🏃')">🏃</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'💪')">💪</div>
+        <div class="avatar-opt" onclick="selectProfileAvatar(this,'🥷')">🥷</div>
+      </div>
+    </div>
+
+    <!-- Couleur -->
+    <div style="margin-bottom:24px;">
+      <label class="auth-label">Couleur de trace</label>
+      <div class="color-grid" id="profileColorGrid">
+        <div class="color-opt selected" style="background:#00FF7F" onclick="selectProfileColor(this,'#00FF7F')"></div>
+        <div class="color-opt" style="background:#FFD700" onclick="selectProfileColor(this,'#FFD700')"></div>
+        <div class="color-opt" style="background:#FF6B00" onclick="selectProfileColor(this,'#FF6B00')"></div>
+        <div class="color-opt" style="background:#FF2D55" onclick="selectProfileColor(this,'#FF2D55')"></div>
+        <div class="color-opt" style="background:#00BFFF" onclick="selectProfileColor(this,'#00BFFF')"></div>
+        <div class="color-opt" style="background:#BF5FFF" onclick="selectProfileColor(this,'#BF5FFF')"></div>
+        <div class="color-opt" style="background:#FF69B4" onclick="selectProfileColor(this,'#FF69B4')"></div>
+        <div class="color-opt" style="background:#FF4500" onclick="selectProfileColor(this,'#FF4500')"></div>
+        <div class="color-opt" style="background:#00CED1" onclick="selectProfileColor(this,'#00CED1')"></div>
+        <div class="color-opt" style="background:#FFFFFF" onclick="selectProfileColor(this,'#FFFFFF')"></div>
+      </div>
+    </div>
+
+    <button onclick="saveProfileSettings()" class="auth-btn auth-btn-primary" id="saveProfileBtn">💾 Sauvegarder</button>
+  </div>
+</div>
+
+<script>
+  // ============ PARTAGE ============
+  let lastSession = { km: 0, seconds: 0, cal: 0 };
+
+  function buildShareText(km, secs, cal) {
+    const name = currentUser ? currentUser.name : 'Un coureur';
+    const avatar = currentUser ? currentUser.avatar : '🏃';
+    const region = currentUser ? currentUser.region : 'Sénégal';
+    const mins = Math.floor(secs/60).toString().padStart(2,'0');
+    const s = (secs%60).toString().padStart(2,'0');
+    const totalKm = currentUser ? (currentUser.km || 0).toFixed(1) : '0';
+    return `${avatar} *DEUK BI* 🇸🇳\n\n` +
+      `${name} vient de parcourir *${km.toFixed(2)} km* à ${region} !\n\n` +
+      `⏱ Durée : ${mins}:${s}\n` +
+      `🔥 Calories : ${cal} kcal\n` +
+      `📍 Total : ${totalKm} km conquis\n\n` +
+      `💪 Rejoins la compétition sur *deukkbii.netlify.app*\n` +
+      `#DeukBi #MarcheSenegal #FitnessSN 🇸🇳`;
+  }
+
+  function openShareModal(km, secs, cal) {
+    lastSession = { km, secs, cal };
+    const name = currentUser ? currentUser.name : 'Coureur';
+    const avatar = currentUser ? currentUser.avatar : '🏃';
+    const color = currentUser ? currentUser.color : '#00FF7F';
+    const mins = Math.floor(secs/60).toString().padStart(2,'0');
+    const s = (secs%60).toString().padStart(2,'0');
+    const now = new Date().toLocaleDateString('fr-SN', {day:'numeric',month:'long',year:'numeric'});
+
+    document.getElementById('shareAvatar').textContent = avatar;
+    document.getElementById('shareAvatar').style.borderColor = color;
+    document.getElementById('shareName').textContent = name;
+    document.getElementById('shareDate').textContent = now;
+    document.getElementById('shareKm').textContent = km.toFixed(2);
+    document.getElementById('shareTime').textContent = mins+':'+s;
+    document.getElementById('shareCal').textContent = cal;
+
+    // Dessiner le circuit sur le canvas
+    drawRouteCanvas(color);
+
+    // Badge surprise si > 5 km
+    const badge = document.getElementById('shareBadge');
+    if (km >= 5) {
+      badge.style.display = 'flex';
+      document.getElementById('shareBadgeText').textContent = km >= 8
+        ? '⭐ Badge "8 km d\'un coup" débloqué !'
+        : '🔥 Badge "5 km en session" débloqué !';
+    } else { badge.style.display = 'none'; }
+
+    if (navigator.share) document.getElementById('nativeShareBtn').style.display = 'flex';
+    document.getElementById('share-overlay').classList.add('show');
+  }
+
+  function drawRouteCanvas(color) {
+    const canvas = document.getElementById('routeCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Background — dark map style
+    ctx.fillStyle = '#0d1a0d';
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid lines (faint)
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    const path = myLivePath;
+
+    if (!path || path.length < 2) {
+      // Pas de GPS réel → dessiner un circuit démo stylisé
+      drawDemoRoute(ctx, W, H, color);
+      return;
+    }
+
+    // Calculer les bounds du parcours
+    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+    path.forEach(([lat, lng]) => {
+      minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+      minLng = Math.min(minLng, lng); maxLng = Math.max(maxLng, lng);
+    });
+
+    const padX = 30, padY = 20;
+    const scaleX = (W - padX*2) / (maxLng - minLng || 0.001);
+    const scaleY = (H - padY*2) / (maxLat - minLat || 0.001);
+    const scale = Math.min(scaleX, scaleY);
+
+    const offsetX = padX + ((W - padX*2) - (maxLng - minLng) * scale) / 2;
+    const offsetY = padY + ((H - padY*2) - (maxLat - minLat) * scale) / 2;
+
+    const toX = lng => offsetX + (lng - minLng) * scale;
+    const toY = lat => H - offsetY - (lat - minLat) * scale;
+
+    // Glow shadow
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+
+    // Trace principale — fond épais
+    ctx.beginPath();
+    ctx.moveTo(toX(path[0][1]), toY(path[0][0]));
+    path.forEach(([lat, lng]) => ctx.lineTo(toX(lng), toY(lat)));
+    ctx.strokeStyle = color + '55';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Trace principale — ligne fine lumineuse
+    ctx.beginPath();
+    ctx.moveTo(toX(path[0][1]), toY(path[0][0]));
+    path.forEach(([lat, lng]) => ctx.lineTo(toX(lng), toY(lat)));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // Point de départ — cercle vert
+    const startX = toX(path[0][1]), startY = toY(path[0][0]);
+    ctx.beginPath();
+    ctx.arc(startX, startY, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#00FF7F';
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Point d'arrivée — drapeau
+    const endX = toX(path[path.length-1][1]), endY = toY(path[path.length-1][0]);
+    ctx.beginPath();
+    ctx.arc(endX, endY, 7, 0, Math.PI*2);
+    ctx.fillStyle = '#FF2D55';
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Labels
+    ctx.shadowBlur = 0;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#00FF7F';
+    ctx.fillText('▶ Départ', startX + 10, startY + 4);
+    ctx.fillStyle = '#FF2D55';
+    ctx.fillText('⏹ Arrivée', endX + 10, endY + 4);
+
+    // Distance totale
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(`${(lastSession.km||0).toFixed(2)} km`, 10, H - 10);
+  }
+
+  function drawDemoRoute(ctx, W, H, color) {
+    // Circuit démo stylisé quand pas de GPS
+    const points = [
+      [W*0.2, H*0.7], [W*0.25, H*0.4], [W*0.4, H*0.25],
+      [W*0.6, H*0.2], [W*0.75, H*0.35], [W*0.8, H*0.55],
+      [W*0.65, H*0.75], [W*0.45, H*0.78], [W*0.2, H*0.7]
+    ];
+
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 16;
+
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    points.forEach(([x,y]) => ctx.lineTo(x, y));
+    ctx.strokeStyle = color + '55';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    points.forEach(([x,y]) => ctx.lineTo(x, y));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // Start dot
+    ctx.beginPath();
+    ctx.arc(points[0][0], points[0][1], 6, 0, Math.PI*2);
+    ctx.fillStyle = '#00FF7F'; ctx.fill();
+
+    // End dot
+    ctx.beginPath();
+    ctx.arc(points[points.length-2][0], points[points.length-2][1], 7, 0, Math.PI*2);
+    ctx.fillStyle = '#FF2D55'; ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Circuit non disponible hors GPS', W/2 - 80, H - 8);
+  }
+
+  function downloadRouteImage() {
+    const routeCanvas = document.getElementById('routeCanvas');
+    const W = 1080, H = 1920; // Story format 9:16
+
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = W; exportCanvas.height = H;
+    const ctx = exportCanvas.getContext('2d');
+
+    const { km, secs, cal } = lastSession;
+    const mins = Math.floor(secs/60);
+    const s = (secs%60).toString().padStart(2,'0');
+    const name = currentUser ? currentUser.name : 'Coureur';
+    const region = currentUser ? currentUser.region : 'Sénégal';
+    const avatar = currentUser ? currentUser.avatar : '🏃';
+    const color = currentUser ? (currentUser.color || '#00FF7F') : '#00FF7F';
+    const totalKm = currentUser ? (currentUser.km || 0) : 0;
+    const pace = secs > 0 && km > 0 ? secs / km : 0;
+    const paceMin = Math.floor(pace / 60);
+    const paceSec = Math.floor(pace % 60).toString().padStart(2,'0');
+    const now = new Date().toLocaleDateString('fr-SN', { weekday:'long', day:'numeric', month:'long' });
+    const nowCap = now.charAt(0).toUpperCase() + now.slice(1);
+
+    // ===== BACKGROUND =====
+    // Dark gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#050a05');
+    bgGrad.addColorStop(0.5, '#0a100a');
+    bgGrad.addColorStop(1, '#000000');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Grain texture overlay
+    for (let i = 0; i < 8000; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`;
+      ctx.fillRect(Math.random()*W, Math.random()*H, 1, 1);
+    }
+
+    // Top colored glow
+    const topGlow = ctx.createRadialGradient(W/2, 0, 0, W/2, 0, W*0.9);
+    topGlow.addColorStop(0, color + '33');
+    topGlow.addColorStop(1, 'transparent');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, W, H*0.5);
+
+    // Bottom glow
+    const botGlow = ctx.createRadialGradient(W/2, H, 0, W/2, H, W*0.8);
+    botGlow.addColorStop(0, '#FF2D5522');
+    botGlow.addColorStop(1, 'transparent');
+    ctx.fillStyle = botGlow;
+    ctx.fillRect(0, H*0.5, W, H*0.5);
+
+    // ===== DECORATIVE RING (like activity ring) =====
+    const ringX = W * 0.72, ringY = H * 0.28, ringR = 160;
+    const pct = Math.min(1, km / 10); // fill based on km
+
+    // Ring shadow
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 40;
+
+    // Background ring
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 28;
+    ctx.stroke();
+
+    // Progress ring
+    const startAngle = -Math.PI / 2;
+    const endAngle = startAngle + (Math.PI * 2 * pct);
+    const ringGrad = ctx.createLinearGradient(ringX - ringR, ringY, ringX + ringR, ringY);
+    ringGrad.addColorStop(0, color);
+    ringGrad.addColorStop(1, '#00BFFF');
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, ringR, startAngle, endAngle);
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // Arrow on ring end
+    if (pct > 0.05) {
+      const arrowAngle = endAngle;
+      const ax = ringX + ringR * Math.cos(arrowAngle);
+      const ay = ringY + ringR * Math.sin(arrowAngle);
+      ctx.fillStyle = '#00BFFF';
+      ctx.font = 'bold 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('→', ax, ay + 10);
+    }
+
+    // Ring center text
+    ctx.fillStyle = 'white';
+    ctx.font = `bold 52px Arial Black`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${cal}`, ringX, ringY - 12);
+    ctx.font = '22px Arial';
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillText('KCAL', ringX, ringY + 22);
+
+    // ===== HEADER =====
+    // DEUK BI logo text
+    ctx.textAlign = 'left';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = color;
+    ctx.font = `bold 52px Arial Black`;
+    ctx.fillText('DEUK BI', 70, 110);
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '24px Arial';
+    ctx.fillText('🇸🇳  MARCHE COMPÉTITIVE SÉNÉGALAISE', 70, 148);
+
+    // Date
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '22px Arial';
+    ctx.fillText(nowCap, 70, 200);
+
+    // ===== USER ROW =====
+    const userY = H * 0.22;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(ctx, 60, userY, W * 0.55, 90, 20);
+    ctx.fill();
+
+    ctx.font = '40px Arial';
+    ctx.fillText(avatar, 88, userY + 58);
+    ctx.fillStyle = 'white';
+    ctx.font = `bold 30px Arial`;
+    ctx.fillText(name, 145, userY + 40);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '22px Arial';
+    ctx.fillText(`📍 ${region}`, 145, userY + 72);
+
+    // ===== CIRCUIT MINI MAP =====
+    const mapY = H * 0.38;
+    const mapH = 320;
+
+    // Map container
+    ctx.fillStyle = 'rgba(0,20,0,0.6)';
+    roundRect(ctx, 60, mapY, W - 120, mapH, 24);
+    ctx.fill();
+    ctx.strokeStyle = color + '44';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Draw route on map
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, 60, mapY, W - 120, mapH, 24);
+    ctx.clip();
+
+    // Scale route to map area
+    const path = myLivePath;
+    if (path && path.length >= 2) {
+      let minLat=Infinity, maxLat=-Infinity, minLng=Infinity, maxLng=-Infinity;
+      path.forEach(([lat,lng]) => {
+        minLat=Math.min(minLat,lat); maxLat=Math.max(maxLat,lat);
+        minLng=Math.min(minLng,lng); maxLng=Math.max(maxLng,lng);
+      });
+      const pad = 60;
+      const mapW = W - 120;
+      const scaleX = (mapW - pad*2) / (maxLng - minLng || 0.001);
+      const scaleY = (mapH - pad*2) / (maxLat - minLat || 0.001);
+      const scale = Math.min(scaleX, scaleY);
+      const offX = 60 + pad + ((mapW - pad*2) - (maxLng-minLng)*scale)/2;
+      const offY = mapY + pad + ((mapH - pad*2) - (maxLat-minLat)*scale)/2;
+      const toX = lng => offX + (lng - minLng) * scale;
+      const toY = lat => mapY + mapH - pad - (lat - minLat) * scale;
+
+      // Glow
+      ctx.shadowColor = color; ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.moveTo(toX(path[0][1]), toY(path[0][0]));
+      path.forEach(([lat,lng]) => ctx.lineTo(toX(lng), toY(lat)));
+      ctx.strokeStyle = color + '55'; ctx.lineWidth = 16;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(toX(path[0][1]), toY(path[0][0]));
+      path.forEach(([lat,lng]) => ctx.lineTo(toX(lng), toY(lat)));
+      ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Start / End dots
+      ctx.beginPath(); ctx.arc(toX(path[0][1]), toY(path[0][0]), 10, 0, Math.PI*2);
+      ctx.fillStyle = '#00FF7F'; ctx.fill();
+      ctx.beginPath(); ctx.arc(toX(path[path.length-1][1]), toY(path[path.length-1][0]), 12, 0, Math.PI*2);
+      ctx.fillStyle = '#FF2D55'; ctx.fill();
+    } else {
+      // Demo route
+      const pts = [[W*0.2,mapY+mapH*0.7],[W*0.3,mapY+mapH*0.3],[W*0.5,mapY+mapH*0.2],[W*0.7,mapY+mapH*0.3],[W*0.85,mapY+mapH*0.6],[W*0.7,mapY+mapH*0.8],[W*0.45,mapY+mapH*0.85],[W*0.2,mapY+mapH*0.7]];
+      ctx.shadowColor = color; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+      pts.forEach(([x,y]) => ctx.lineTo(x,y));
+      ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap='round'; ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+
+    // Map label
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '20px Arial';
+    ctx.textAlign = 'right';
+    ctx.fillText('Circuit parcouru', W - 80, mapY + mapH - 16);
+
+    // ===== BIG STATS ROW =====
+    const statsY = mapY + mapH + 50;
+    const statItems = [
+      { icon: '📍', val: km.toFixed(2), unit: 'KM', label: 'Distance', color: color },
+      { icon: '⏱', val: `${mins}:${s}`, unit: '', label: 'Durée', color: '#FFD700' },
+      { icon: '🔥', val: cal.toString(), unit: 'kcal', label: 'Calories', color: '#FF6B00' },
+      { icon: '⚡', val: `${paceMin}'${paceSec}"`, unit: '/km', label: 'Allure', color: '#00BFFF' },
+    ];
+
+    const statW = (W - 120 - 30) / 4;
+    statItems.forEach((s, i) => {
+      const sx = 60 + i * (statW + 10);
+      const sy = statsY;
+
+      // Card bg
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      roundRect(ctx, sx, sy, statW, 180, 20);
+      ctx.fill();
+      ctx.strokeStyle = s.color + '33';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Top accent bar
+      ctx.fillStyle = s.color;
+      roundRect(ctx, sx, sy, statW, 5, [20, 20, 0, 0]);
+      ctx.fill();
+
+      // Icon
+      ctx.font = '32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.icon, sx + statW/2, sy + 55);
+
+      // Value
+      ctx.shadowColor = s.color; ctx.shadowBlur = 12;
+      ctx.fillStyle = s.color;
+      ctx.font = `bold 36px Arial Black`;
+      ctx.fillText(s.val, sx + statW/2, sy + 105);
+      ctx.shadowBlur = 0;
+
+      if (s.unit) {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.font = '17px Arial';
+        ctx.fillText(s.unit, sx + statW/2, sy + 130);
+      }
+
+      // Label
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '18px Arial';
+      ctx.fillText(s.label, sx + statW/2, sy + 162);
+    });
+
+    // ===== TOTAL KM BANNER =====
+    const bannerY = statsY + 210;
+    const bannerGrad = ctx.createLinearGradient(60, bannerY, W-60, bannerY);
+    bannerGrad.addColorStop(0, color + '22');
+    bannerGrad.addColorStop(1, '#00BFFF22');
+    ctx.fillStyle = bannerGrad;
+    roundRect(ctx, 60, bannerY, W-120, 90, 18);
+    ctx.fill();
+    ctx.strokeStyle = color + '55';
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '22px Arial';
+    ctx.fillText('🏆 TOTAL CONQUIS', 100, bannerY + 38);
+    ctx.shadowColor = color; ctx.shadowBlur = 10;
+    ctx.fillStyle = color;
+    ctx.font = `bold 38px Arial Black`;
+    ctx.fillText(`${totalKm.toFixed(1)} km`, 100, bannerY + 75);
+    ctx.shadowBlur = 0;
+
+    // Progress bar in banner
+    const barX = 360, barY2 = bannerY + 30, barW = W - 460, barH2 = 10;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    roundRect(ctx, barX, barY2, barW, barH2, 5);
+    ctx.fill();
+    const barPct = Math.min(1, totalKm / 100);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color; ctx.shadowBlur = 8;
+    roundRect(ctx, barX, barY2, barW * barPct, barH2, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '20px Arial'; ctx.textAlign = 'right';
+    ctx.fillText(`${Math.round(barPct*100)}% du challenge 100km`, W - 80, barY2 + 45);
+
+    // ===== FOOTER =====
+    const footY = H - 140;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(0, footY, W, 1);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '22px Arial';
+    ctx.fillText('Rejoins la compétition sur', W/2, footY + 45);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color; ctx.shadowBlur = 8;
+    ctx.font = 'bold 28px Arial';
+    ctx.fillText('deukbiic4.netlify.app', W/2, footY + 82);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = '22px Arial';
+    ctx.fillText('#DeukBi   #MarcheSenegal   #FitnessSN 🇸🇳', W/2, footY + 120);
+
+    // Download
+    const link = document.createElement('a');
+    link.download = `deukbi-${name}-${new Date().toLocaleDateString('fr').replace(/\//g,'-')}.png`;
+    link.href = exportCanvas.toDataURL('image/png', 0.95);
+    link.click();
+    showToast('🖼️ Affiche téléchargée !');
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    if (typeof r === 'number') r = [r,r,r,r];
+    const [tl,tr,br,bl] = r;
+    ctx.beginPath();
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    ctx.quadraticCurveTo(x+w, y, x+w, y+tr);
+    ctx.lineTo(x+w, y+h-br);
+    ctx.quadraticCurveTo(x+w, y+h, x+w-br, y+h);
+    ctx.lineTo(x+bl, y+h);
+    ctx.quadraticCurveTo(x, y+h, x, y+h-bl);
+    ctx.lineTo(x, y+tl);
+    ctx.quadraticCurveTo(x, y, x+tl, y);
+    ctx.closePath();
+  }
+
+  function closeShare() {
+    document.getElementById('share-overlay').classList.remove('show');
+  }
+
+  function closeShareIfOutside(e) {
+    if (e.target === document.getElementById('share-overlay')) closeShare();
+  }
+
+  function shareWhatsApp() {
+    const { km, secs, cal } = lastSession;
+    const text = encodeURIComponent(buildShareText(km, secs, cal));
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+    closeShare();
+  }
+
+  function shareInstagram() {
+    // Instagram ne permet pas le partage direct via URL, on copie + ouvre l'app
+    const { km, secs, cal } = lastSession;
+    const text = buildShareText(km, secs, cal);
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('✅ Texte copié — colle-le dans ta Story Instagram !');
+      setTimeout(() => {
+        window.open('instagram://story-camera', '_blank');
+        // Fallback web si app pas installée
+        setTimeout(() => window.open('https://www.instagram.com', '_blank'), 1000);
+      }, 500);
+    });
+    closeShare();
+  }
+
+  function copyShareText() {
+    const { km, secs, cal } = lastSession;
+    navigator.clipboard.writeText(buildShareText(km, secs, cal)).then(() => {
+      showToast('📋 Message copié ! Colle-le où tu veux.');
+    });
+    closeShare();
+  }
+
+  async function nativeShare() {
+    const { km, secs, cal } = lastSession;
+    const text = buildShareText(km, secs, cal);
+
+    // Essayer de partager avec l'image du circuit
+    try {
+      const canvas = document.getElementById('routeCanvas');
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], 'deukbi-circuit.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'DEUK BI 🇸🇳', text, files: [file] });
+        } else {
+          await navigator.share({ title: 'DEUK BI 🇸🇳', text, url: 'https://deukbiic4.netlify.app' });
+        }
+      });
+    } catch(e) {
+      navigator.share({ title: 'DEUK BI 🇸🇳', text, url: 'https://deukbiic4.netlify.app' }).catch(()=>{});
+    }
+    closeShare();
+  }
+
+  // ============ PROFILE SETTINGS ============
+  let newProfilePhoto = null;
+  let newProfileAvatar = null;
+  let newProfileColor = null;
+
+  function openProfileSettings() {
+    if (!currentUser) return;
+    document.getElementById('profile-modal').style.display = 'block';
+    document.getElementById('profileNameDisplay').textContent = currentUser.name;
+
+    // Photo
+    const preview = document.getElementById('profilePhotoPreview');
+    if (currentUser.photo) {
+      preview.innerHTML = `<img src="${currentUser.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    } else {
+      preview.textContent = currentUser.avatar || '🏃';
+    }
+
+    // Région
+    document.getElementById('profileRegion').value = currentUser.region || 'Dakar';
+
+    // Avatar sélectionné
+    newProfileAvatar = currentUser.avatar;
+    document.querySelectorAll('#profileAvatarGrid .avatar-opt').forEach(el => {
+      el.classList.toggle('selected', el.textContent === currentUser.avatar);
+    });
+
+    // Couleur sélectionnée
+    newProfileColor = currentUser.color || '#00FF7F';
+    document.querySelectorAll('#profileColorGrid .color-opt').forEach(el => {
+      el.classList.toggle('selected', el.style.background === currentUser.color);
+    });
+
+    // Fermer le user menu
+    const menu = document.getElementById('user-menu');
+    if (menu) menu.style.display = 'none';
+  }
+
+  function closeProfileSettings() {
+    document.getElementById('profile-modal').style.display = 'none';
+    newProfilePhoto = null;
+  }
+
+  function previewPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { showToast('⚠️ Image trop grande (max 2 Mo)'); return; }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      newProfilePhoto = e.target.result; // base64
+      const preview = document.getElementById('profilePhotoPreview');
+      preview.innerHTML = `<img src="${newProfilePhoto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function selectProfileAvatar(el, emoji) {
+    document.querySelectorAll('#profileAvatarGrid .avatar-opt').forEach(a => a.classList.remove('selected'));
+    el.classList.add('selected');
+    newProfileAvatar = emoji;
+    // Si pas de photo, mettre à jour la preview
+    if (!newProfilePhoto && !currentUser.photo) {
+      document.getElementById('profilePhotoPreview').textContent = emoji;
+    }
+  }
+
+  function selectProfileColor(el, color) {
+    document.querySelectorAll('#profileColorGrid .color-opt').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    newProfileColor = color;
+  }
+
+  async function saveProfileSettings() {
+    const btn = document.getElementById('saveProfileBtn');
+    btn.textContent = '⏳ Sauvegarde...';
+    btn.disabled = true;
+
+    const newRegion = document.getElementById('profileRegion').value;
+    const updates = {
+      region: newRegion,
+      avatar: newProfileAvatar || currentUser.avatar,
+      color: newProfileColor || currentUser.color,
+    };
+    if (newProfilePhoto) updates.photo = newProfilePhoto;
+
+    // Update Supabase
+    try {
+      await sb.from('players').update(updates).eq('name', currentUser.name);
+    } catch(e) { console.warn('DB update failed:', e); }
+
+    // Update local
+    Object.assign(currentUser, updates);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
+
+    bootApp();
+    closeProfileSettings();
+    showToast('✅ Profil mis à jour !');
+
+    btn.textContent = '💾 Sauvegarder';
+    btn.disabled = false;
+  }
+
+  // ============ AUDIO COACH ENGINE ============
+  let audioEnabled = true;
+  let speechSynth = window.speechSynthesis;
+  let currentSpeech = null;
+  const DAILY_GOAL = 5; // km daily challenge default
+
+  // Motivation messages pool (French + Wolof touches)
+  const MOTIVATION_MSGS = [
+    'Excellent ! Continue, tu es fort !',
+    'Déuk bi dafa baax ! Tu es en feu !',
+    'Chaque pas te rapproche du sommet !',
+    'Tu es plus fort que tu ne le crois !',
+    'Dakar te regarde, montre leur qui tu es !',
+    'Jamm ak jàmm ! Courage et paix, continue !',
+    'Tes efforts aujourd\'hui font ta victoire demain !',
+    'Tu bats tous les records, ne t\'arrête pas !',
+    'Le Sénégal est fier de toi, allez champion !',
+    'Ak yëgël ak xam-xam ! Avec courage et savoir faire !',
+  ];
+
+  const POSITION_NAMES = [
+    'Dakar Plateau', 'Médina', 'Parcelles Assainies', 'Grand Dakar',
+    'Pikine', 'Guédiawaye', 'Rufisque', 'Thiès', 'Saint-Louis'
+  ];
+
+  let lastPositionName = null;
+
+  function speak(text, priority = false) {
+    if (!audioEnabled || !speechSynth) return;
+    if (priority) speechSynth.cancel();
+
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'fr-FR';
+    utt.rate = 0.92;
+    utt.pitch = 1.05;
+    utt.volume = 1.0;
+
+    // Try to pick a French voice
+    const voices = speechSynth.getVoices();
+    const frVoice = voices.find(v => v.lang.startsWith('fr')) || voices.find(v => v.lang.startsWith('en'));
+    if (frVoice) utt.voice = frVoice;
+
+    speechSynth.speak(utt);
+    currentSpeech = utt;
+  }
+
+  function buildAudioAnnouncement(km, seconds, pace, pos) {
+    let parts = [];
+
+    // Km parcourus
+    if (document.getElementById('opt-km')?.checked) {
+      parts.push(`${km.toFixed(1)} kilomètres parcourus`);
+    }
+
+    // Durée
+    const mins = Math.floor(seconds/60);
+    parts.push(`en ${mins} minute${mins>1?'s':''}`);
+
+    // Km restants dans le challenge
+    if (document.getElementById('opt-challenge')?.checked) {
+      const totalKm = (currentUser?.km || 0);
+      const challengeGoal = 100; // Dakar 100 km
+      const remaining = Math.max(0, challengeGoal - totalKm - km);
+      if (remaining > 0) {
+        parts.push(`Il te reste ${remaining.toFixed(1)} km pour terminer le challenge Dakar 100`);
+      } else {
+        parts.push('Tu as complété le challenge Dakar 100 ! Félicitations !');
+      }
+    }
+
+    // Allure
+    if (pace > 0) {
+      const paceMin = Math.floor(pace/60);
+      const paceSec = Math.floor(pace%60);
+      parts.push(`Ton allure : ${paceMin} minutes ${paceSec} secondes au kilomètre`);
+    }
+
+    // Position
+    if (document.getElementById('opt-position')?.checked && pos) {
+      const posName = getNearestZone(pos);
+      if (posName !== lastPositionName) {
+        lastPositionName = posName;
+        parts.push(`Tu traverses ${posName}`);
+      }
+    }
+
+    // Message motivation aléatoire
+    if (document.getElementById('opt-motivation')?.checked && Math.random() > 0.4) {
+      parts.push(MOTIVATION_MSGS[Math.floor(Math.random() * MOTIVATION_MSGS.length)]);
+    }
+
+    speak(parts.join('. '), true);
+  }
+
+  function getNearestZone(pos) {
+    // Simple zone mapping based on lat/lng around Dakar
+    const [lat, lng] = pos;
+    if (lat > 14.75) return 'Parcelles Assainies';
+    if (lat > 14.72 && lng < -17.47) return 'Médina';
+    if (lat > 14.70) return 'Dakar Plateau';
+    if (lat > 14.68) return 'Grand Dakar';
+    if (lng < -17.50) return 'Ouakam';
+    return 'Pikine';
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const bg = document.getElementById('audioToggleBg');
+    const knob = document.getElementById('audioToggleKnob');
+    if (bg) bg.style.background = audioEnabled ? 'var(--green)' : 'var(--muted)';
+    if (knob) knob.style.left = audioEnabled ? '21px' : '3px';
+    if (!audioEnabled && speechSynth) speechSynth.cancel();
+    showToast(audioEnabled ? '🔊 Coach audio activé' : '🔇 Coach audio désactivé');
+  }
+
+  function testAudio() {
+    const name = currentUser ? currentUser.name : 'champion';
+    speak(`Bonjour ${name} ! Le coach audio est prêt. Je t'accompagnerai pendant toute ta course. Bonne chance !`, true);
+  }
+
+  // Announce stop
+  function announceStop(km, seconds) {
+    const mins = Math.floor(seconds/60);
+    speak(`Course terminée ! Bravo ! Tu as parcouru ${km.toFixed(2)} kilomètres en ${mins} minutes. Excellent travail, champion !`, true);
+  }
+
+  // ============ SMARTWATCH COMPATIBILITY ============
+  // Web Bluetooth API for smartwatch heart rate + step data
+  let watchDevice = null;
+  let heartRate = 0;
+
+  async function connectWatch() {
+    if (!navigator.bluetooth) {
+      showToast('⌚ Bluetooth non disponible sur ce navigateur');
+      return;
+    }
+    try {
+      showToast('⌚ Recherche de montre...');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: ['heart_rate'] }],
+        optionalServices: ['heart_rate', 'running_speed_and_cadence', 'fitness_machine']
+      });
+      watchDevice = device;
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService('heart_rate');
+      const char = await service.getCharacteristic('heart_rate_measurement');
+      await char.startNotifications();
+      char.addEventListener('characteristicvaluechanged', (e) => {
+        heartRate = e.target.value.getUint8(1);
+        document.getElementById('watchHR').textContent = heartRate + ' bpm';
+        // Audio alert if HR too high
+        if (audioEnabled && heartRate > 160) speak('Attention ! Ton rythme cardiaque est élevé. Ralentis un peu.', true);
+      });
+      showToast('⌚ Montre connectée : ' + device.name);
+      document.getElementById('watchStatus').style.display = 'flex';
+    } catch(e) {
+      if (e.name !== 'NotFoundError') showToast('⌚ Erreur connexion montre : ' + e.message);
+    }
+  }
+  let currentLbMode = 'national';
+
+  async function loadLeaderboard(mode, btn) {
+    currentLbMode = mode;
+    if (btn) {
+      document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    const podium = document.getElementById('lb-podium');
+    const list = document.getElementById('lb-list');
+    const sub = document.getElementById('lb-subtitle');
+    podium.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);width:100%;"><div style="font-size:32px;margin-bottom:12px;">⏳</div>Chargement...</div>';
+    list.innerHTML = '';
+
+    try {
+      let query = sb.from('players').select('*').order('km', { ascending: false }).limit(50);
+      if (mode === 'dakar') { query = query.eq('region', 'Dakar'); sub.textContent = 'Classement Dakar'; }
+      else if (mode === 'region' && currentUser) { query = query.eq('region', currentUser.region); sub.textContent = 'Classement ' + currentUser.region; }
+      else if (mode === 'vip') { query = query.gte('km', 50); sub.textContent = 'Classement VIP — 50+ km'; }
+      else { sub.textContent = 'Classement National · ' + new Date().toLocaleDateString('fr-SN'); }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        podium.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);width:100%;">Aucun joueur encore. Sois le premier ! 🚀</div>';
+        return;
+      }
+
+      renderLeaderboard(data);
+    } catch(e) {
+      podium.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);width:100%;">⚠️ Impossible de charger le classement.<br>Vérifie ta connexion.</div>';
+    }
+  }
+
+  function renderLeaderboard(players) {
+    const levelNames = ['', '🥾 Débutant', '🏅 Marcheur', '🏃 Élite', '🦅 Légende'];
+    const top3 = players.slice(0, 3);
+    const rest = players.slice(3);
+
+    // Podium
+    const podiumOrder = top3.length >= 2 ? [top3[1], top3[0], top3[2]] : top3;
+    const podiumClasses = ['second', 'first', 'third'];
+    const podiumBgs = ['rgba(192,192,192,0.15)', 'rgba(255,215,0,0.15)', 'rgba(205,127,50,0.15)'];
+    const medals = ['🥈', '🥇', '🥉'];
+
+    document.getElementById('lb-podium').innerHTML = podiumOrder.map((p, i) => {
+      if (!p) return '';
+      const rank = i === 0 ? 2 : i === 1 ? 1 : 3;
+      const isMe = currentUser && p.name === currentUser.name;
+      return `<div class="podium-item ${podiumClasses[i]}" style="${isMe ? 'outline:2px solid var(--green);border-radius:16px;' : ''}">
+        <div class="podium-avatar" style="background:${podiumBgs[i]};">
+          ${rank === 1 ? '<div class="podium-crown">👑</div>' : ''}
+          ${p.avatar || '🏃'}
+        </div>
+        <div class="podium-name">${p.name}${isMe ? ' <span style="font-size:10px;color:var(--green);">(Toi)</span>' : ''}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">📍 ${p.region||'—'}</div>
+        <div class="podium-km">${(p.km||0).toFixed(1)} km</div>
+        <div class="podium-block">${rank}</div>
+      </div>`;
+    }).join('');
+
+    // List (rank 4+)
+    let myRank = null;
+    const listHtml = rest.map((p, i) => {
+      const rank = i + 4;
+      const isMe = currentUser && p.name === currentUser.name;
+      if (isMe) myRank = rank;
+      const level = p.level || getLevel(p.km||0);
+      return `<div class="lb-row ${isMe ? 'me' : ''}">
+        <div class="lb-rank" style="${rank<=3?'color:var(--gold)':''}${isMe?';color:var(--green)':''}">#${rank}</div>
+        <div class="lb-avatar">${p.avatar||'🏃'}</div>
+        <div class="lb-info">
+          <div class="lb-name">${p.name}${isMe ? ' <span style="font-size:11px;color:var(--green);">(Toi)</span>' : ''}</div>
+          <div class="lb-detail">📍 ${p.region||'—'} · ${levelNames[level]||'Niveau '+level}</div>
+        </div>
+        <div class="lb-km">${(p.km||0).toFixed(1)}</div>
+        <div class="lb-trend">${p.km > 50 ? '📈' : '➡️'}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('lb-list').innerHTML = listHtml;
+
+    // Check if current user is in top 3
+    if (!myRank) {
+      top3.forEach((p, i) => {
+        if (currentUser && p && p.name === currentUser.name) myRank = i + 1;
+      });
+    }
+
+    // Show my position if not visible
+    const myPosEl = document.getElementById('lb-my-position');
+    if (currentUser && myRank) {
+      myPosEl.innerHTML = `<div style="text-align:center;padding:12px;font-size:13px;color:var(--muted);">Ta position : <span style="color:var(--green);font-weight:700;">#${myRank}</span> sur ${players.length} joueurs</div>`;
+    } else if (currentUser) {
+      myPosEl.innerHTML = `<div style="text-align:center;padding:12px;font-size:13px;color:var(--muted);">Tu n'apparais pas encore — commence à marcher ! 🏃</div>`;
+    }
+  }
+
+  // Load leaderboard when page opens
+  const _origShowPage = showPage;
+
+  // ============ ADMIN — SUPABASE ============
+  const ADMIN_PIN = '792020';
+  let adminUnlocked = false;
+  let allPlayers = [];
+
+  function checkAdminPin() {
+    const pin = document.getElementById('admin-pin-input').value;
+    if (pin === ADMIN_PIN) {
+      adminUnlocked = true;
+      document.getElementById('admin-lock').style.display = 'none';
+      document.getElementById('admin-dashboard').style.display = 'block';
+      loadAdminData();
+    } else {
+      document.getElementById('admin-pin-error').style.display = 'block';
+      document.getElementById('admin-pin-input').style.borderColor = 'var(--red)';
+      setTimeout(() => {
+        document.getElementById('admin-pin-error').style.display = 'none';
+        document.getElementById('admin-pin-input').style.borderColor = '';
+        document.getElementById('admin-pin-input').value = '';
+      }, 2000);
+    }
+  }
+
+  function renderAdminPage() {
+    if (adminUnlocked) loadAdminData();
+  }
+
+  async function loadAdminData() {
+    try {
+      const { data, error } = await sb.from('players').select('*').order('km', { ascending: false });
+      if (error) throw error;
+      allPlayers = data || [];
+    } catch(e) {
+      // Si DB indisponible → liste vide, pas de fausses données
+      allPlayers = [];
+    }
+    // Merge current local user if not in DB yet
+    if (currentUser && !allPlayers.find(p => p.name === currentUser.name)) {
+      allPlayers.unshift({ ...currentUser, created_at: new Date(currentUser.createdAt).toISOString() });
+    }
+    updateAdminStats();
+    filterAdminPlayers();
+  }
+
+  function updateAdminStats() {
+    const totalKm = allPlayers.reduce((s, p) => s + (p.km||0), 0);
+    const regions = new Set(allPlayers.map(p => p.region).filter(Boolean)).size;
+    const today = allPlayers.filter(p => {
+      const d = new Date(p.created_at || p.last_active || 0);
+      return Date.now() - d.getTime() < 86400000;
+    }).length;
+    document.getElementById('admin-total-players').textContent = allPlayers.length;
+    document.getElementById('admin-total-km').textContent = Math.round(totalKm);
+    document.getElementById('admin-today-players').textContent = today;
+    document.getElementById('admin-regions').textContent = regions;
+  }
+
+  function filterAdminPlayers() {
+    const search = (document.getElementById('admin-search')?.value || '').toLowerCase();
+    const region = document.getElementById('admin-filter-region')?.value || '';
+    const sort = document.getElementById('admin-sort')?.value || 'km';
+
+    let filtered = allPlayers.filter(p => {
+      const matchName = (p.name||'').toLowerCase().includes(search);
+      const matchRegion = !region || p.region === region;
+      return matchName && matchRegion;
+    });
+
+    filtered.sort((a, b) => {
+      if (sort === 'km') return (b.km||0) - (a.km||0);
+      if (sort === 'date') return new Date(b.created_at||0) - new Date(a.created_at||0);
+      if (sort === 'name') return (a.name||'').localeCompare(b.name||'');
+      return 0;
+    });
+
+    document.getElementById('admin-player-count').textContent = filtered.length + ' joueur(s)';
+    renderAdminTable(filtered);
+  }
+
+  function renderAdminTable(players) {
+    const tbody = document.getElementById('admin-table-body');
+    const levelNames = ['', '🥾 Débutant', '🏅 Marcheur', '🏃 Élite', '🦅 Légende'];
+    if (!players.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="padding:40px;text-align:center;color:var(--muted);">Aucun joueur trouvé</td></tr>';
+      return;
+    }
+    tbody.innerHTML = players.map((p, i) => {
+      const level = p.level || getLevel(p.km||0);
+      const date = p.created_at ? new Date(p.created_at).toLocaleDateString('fr-SN') : '—';
+      const isMe = currentUser && p.name === currentUser.name;
+      return `<tr style="border-top:1px solid var(--border);${isMe?'background:rgba(0,255,127,0.04);':''}" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='${isMe?'rgba(0,255,127,0.04)':''}'">
+        <td style="padding:14px 16px;font-family:'Orbitron',sans-serif;font-size:13px;color:var(--muted);">${i+1}</td>
+        <td style="padding:14px 16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.05);border:2px solid ${p.color||'#00FF7F'};display:flex;align-items:center;justify-content:center;font-size:18px;">${p.avatar||'🏃'}</div>
+            <div>
+              <div style="font-weight:600;font-size:14px;">${p.name||'—'} ${isMe?'<span style="font-size:10px;color:var(--green);background:rgba(0,255,127,0.1);padding:2px 6px;border-radius:10px;">MOI</span>':''}</div>
+              <div style="font-size:11px;color:var(--muted);">${levelNames[level]||''}</div>
+            </div>
+          </div>
+        </td>
+        <td style="padding:14px 16px;font-size:13px;color:var(--muted);">📍 ${p.region||'—'}</td>
+        <td style="padding:14px 16px;text-align:right;font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--green);">${(p.km||0).toFixed(1)}</td>
+        <td style="padding:14px 16px;text-align:right;font-size:13px;color:var(--gold);">Niv. ${level}</td>
+        <td style="padding:14px 16px;font-size:12px;color:var(--muted);">${date}</td>
+        <td style="padding:14px 16px;text-align:center;">
+          <button onclick="banPlayer('${p.name}','${p.id||''}')" style="background:rgba(255,45,85,0.1);border:1px solid rgba(255,45,85,0.2);color:var(--red);border-radius:8px;padding:5px 12px;font-size:11px;cursor:pointer;" onmouseover="this.style.background='rgba(255,45,85,0.2)'" onmouseout="this.style.background='rgba(255,45,85,0.1)'">Bannir</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function banPlayer(name, dbId) {
+    if (!confirm(`Bannir ${name} ? Cette action est irréversible.`)) return;
+    allPlayers = allPlayers.filter(p => p.name !== name);
+    if (dbId) {
+      await sb.from('players').delete().eq('id', dbId);
+    }
+    updateAdminStats();
+    filterAdminPlayers();
+    showToast(`🚫 ${name} a été banni`);
+  }
+
+  async function refreshAdminData() {
+    await loadAdminData();
+    showToast('🔄 Données actualisées depuis Supabase');
+  }
+
+  function exportCSV() {
+    const header = 'Rang,Nom,Avatar,Région,km Total,Niveau,Date inscription\n';
+    const rows = allPlayers
+      .sort((a,b) => (b.km||0)-(a.km||0))
+      .map((p,i) => `${i+1},"${p.name||''}","${p.avatar||''}","${p.region||''}",${(p.km||0).toFixed(1)},${p.level||1},"${p.created_at ? new Date(p.created_at).toLocaleDateString('fr-SN') : ''}"`)
+      .join('\n');
+    const blob = new Blob([header+rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'deukbi-joueurs.csv'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('📥 CSV exporté !');
+  }
+</script>
+</body>
+</html>
